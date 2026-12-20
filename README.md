@@ -85,7 +85,7 @@ sky, and a condensed headline. Each spec also makes the Instagram post and story
 
 ![Four A3 posters: a serif lecture listing on white, a big yellow 48 on blue, a runner on a ridge with the headline in the sky, and a condensed headline for a night market on black](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/posters.png)
 
-App and website screens at 1440 px and 390 px: a solar co-op's landing page and dashboard, and a booking app:
+App and website screens at 1440 px and 390 px: a mountain hut network's landing page, a solar co-op's dashboard and a booking app:
 
 ![A landing page and a dashboard at desktop width, and two phone screens](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/screens.png)
 

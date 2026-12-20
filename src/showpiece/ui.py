@@ -85,6 +85,32 @@ class UCtx:
             self.images[key] = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
         return self.images[key]
 
+    def photo(self, img, what: str, maxw: int = 1400) -> str:
+        """A photo in a figure, its whole frame kept (at most `maxw` px wide, 2x for a column): CSS crops it to each
+        box and screen with object-fit, held on its `focus`, so the subject stays in view at every width."""
+        if isinstance(img, str):
+            img = {"src": img}
+        if not isinstance(img, dict) or not img.get("src"):
+            raise SpecError(f"{what}: give the photo as a file name or {{src, alt, focus}}")
+        key = (img["src"], "photo", maxw)
+        if key not in self.images:
+            p = (self.base / img["src"]).resolve()
+            if not p.exists():
+                raise SpecError(f"{what}: image not found: {img['src']}")
+            with PILImage.open(p) as im:
+                im = ImageOps.exif_transpose(im).convert("RGB")
+                if im.width > maxw:
+                    im = im.resize((maxw, round(im.height * maxw / im.width)), PILImage.LANCZOS)
+                buf = io.BytesIO()
+                im.save(buf, "JPEG", quality=84, optimize=True)
+            self.images[key] = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+        f = img.get("focus", (0.5, 0.5))
+        if not (isinstance(f, (list, tuple)) and len(f) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in f)):
+            raise SpecError(f"{what}: focus is [x, y], each from 0 to 1 (where the subject is: 0.5, 0.5 is the centre)")
+        fx, fy = f
+        return (f'<figure class="pic"><img src="{self.images[key]}" alt="{e(img.get("alt", ""))}" '
+                f'style="object-position:{fx * 100:.0f}% {fy * 100:.0f}%"></figure>')
+
 
 def opt(d: dict, key: str, tag: str = "p", cls: str = "") -> str:
     """An optional field's element, or nothing when the spec leaves it out."""
@@ -492,7 +518,9 @@ def mark_of(c: UCtx) -> str:
 
 def wordmark(c: UCtx, tag: str = "div", cls: str = "brand") -> str:
     """The app's name set in type, with its mark: the logo on every screen."""
-    name = c.app.get("name", "App")
+    name = c.app.get("name")
+    if not name:
+        raise SpecError("name the product: ui.app.name, or ui.site.name for a site without an app")
     href = ' href="#"' if tag == "a" else ""
     return f'<{tag}{href} class="{cls}">{mark_of(c)}<b>{e(name)}</b></{tag}>'
 
@@ -545,7 +573,8 @@ def site_nav(c: UCtx) -> str:
 def site_foot(c: UCtx) -> str:
     st, name = c.site, c.app.get("name", "")
     links = "".join(f'<a href="#">{e(x)}</a>' for x in st.get("footer_links") or st.get("links") or [])
-    return (f'<footer class="foot"><div class="fl">{wordmark(c)}<span>{e(st.get("footer") or name)}</span></div>'
+    line = st.get("footer") if st.get("footer") and st.get("footer") != name else ""      # not the name twice
+    return (f'<footer class="foot"><div class="fl">{wordmark(c)}{f"<span>{e(line)}</span>" if line else ""}</div>'
             f'<nav aria-label="Footer">{links}</nav></footer>')
 
 
@@ -816,7 +845,17 @@ def landing(s: dict, c: UCtx) -> str:
                   if s.get("cta2") else "") + '</div>')
     note = f'<p class="note">{e(s["note"])}</p>' if s.get("note") else ""
     sub = f'<p class="lead">{e(s["subtitle"])}</p>' if s.get("subtitle") else ""
-    hero = f'<section class="hero">{kick}<h1 class="disp">{e(s["title"])}</h1>{sub}{cta}{note}</section>'
+    rv = lambda d: f' rv" style="--d:{d}'                                    # noqa: E731  (an entrance, d-th in turn)
+    kick = kick.replace('class="kick"', f'class="kick{rv(0)}"')
+    sub = sub.replace('class="lead"', f'class="lead{rv(2)}"')
+    cta = cta.replace('class="cta"', f'class="cta{rv(3)}"', 1)
+    note = note.replace('class="note"', f'class="note{rv(4)}"')
+    copy = f'{kick}<h1 class="disp{rv(1)}">{e(s["title"])}</h1>{sub}{cta}{note}'
+    if s.get("image"):
+        pic = c.photo(s["image"], "the landing page's image").replace('class="pic"', f'class="pic{rv(2)}"')
+        hero = f'<section class="hero has-pic"><div class="copy">{copy}</div>{pic}</section>'
+    else:
+        hero = f'<section class="hero">{copy}</section>'
     shot = ""
     pv = s.get("preview")
     if pv:
@@ -826,19 +865,54 @@ def landing(s: dict, c: UCtx) -> str:
             raise SpecError(f"the landing page's preview '{pv}' is not a screen built before it; list it earlier "
                             f"in ui.screens (screens: {', '.join(c.others) or 'none'})")
         src = e(c.others[pv])
-        shot = (f'<div class="shot" aria-hidden="true"><div class="frame"><div class="view"><iframe title="" '
+        shot = (f'<div class="shot rv" style="--d:4" aria-hidden="true"><div class="frame"><div class="view"><iframe title="" '
                 f'tabindex="-1" width="1440" height="900" srcdoc="{src}"></iframe></div></div></div>')
     feats = ""
     if s.get("features"):
         fs = items(s, "features", 2, 4, "the landing page's features")
         feats = (f'<section class="feats" style="--n:{len(fs)}">'
-                 + "".join(f'<div>{ico(x.get("icon", "bolt"), 20, "a feature")}'
-                           f'<h3>{e(x.get("title", ""))}</h3><p>{e(x.get("text", ""))}</p></div>' for x in fs)
+                 + "".join(f'<div class="rv" style="--d:{i}">{ico(x.get("icon", "bolt"), 20, "a feature")}'
+                           f'<h3>{e(x.get("title", ""))}</h3><p>{e(x.get("text", ""))}</p></div>' for i, x in enumerate(fs))
                  + "</section>")
+    story = ""
+    if s.get("story"):
+        rows = items(s, "story", 1, 3, "the landing page's story")
+        for i, r in enumerate(rows):
+            if not isinstance(r, dict) or not r.get("title") or not r.get("image"):
+                raise SpecError(f"story {i + 1} of the landing page needs a title and an image")
+        story = ('<section class="story">' + "".join(
+            f'<div class="chap rv">{c.photo(r["image"], f"story {i + 1} of the landing page")}<div class="txt">'
+            f'{opt(r, "kicker", "p", "kick")}<h2>{e(r["title"])}</h2>{opt(r, "text")}</div></div>'
+            for i, r in enumerate(rows)) + "</section>")
+    proof = ""
+    if s.get("proof"):
+        pr = s["proof"]
+        if not isinstance(pr, dict) or not (pr.get("stats") or pr.get("quote")):
+            raise SpecError("the landing page's proof takes stats (2-4 of {value, label}), a quote "
+                            "{text, name, role, image}, or both")
+        figs = ""
+        if pr.get("stats"):
+            st = items(pr, "stats", 2, 4, "the landing page's proof stats")
+            figs = (f'<div class="figs" style="--n:{len(st)}">' + "".join(
+                f'<div class="rv" style="--d:{i}"><p class="v">{e(x.get("value", ""))}</p>{opt(x, "label", "p", "l")}</div>'
+                for i, x in enumerate(st)) + "</div>")
+        say = ""
+        if pr.get("quote"):
+            q = pr["quote"] if isinstance(pr["quote"], dict) else {"text": pr["quote"]}
+            if not q.get("text"):
+                raise SpecError("the landing page's proof quote needs its text")
+            t = q["text"].strip()
+            t = t if t[:1] in "\u201c\"" else f"\u201c{t}\u201d"
+            who = (f'<figcaption>{avatar(c, q) if q.get("name") else ""}<span><b>{e(q.get("name", ""))}</b>'
+                   + (f' {e(q["role"])}' if q.get("role") else "") + "</span></figcaption>") if q.get("name") else ""
+            say = f'<figure class="say rv"><blockquote>{e(t)}</blockquote>{who}</figure>'
+        # both: the quote large on the left, the figures in a column beside it; else one alone across the page
+        proof = (f'<section class="proof both">{say}{figs}</section>' if figs and say
+                 else f'<section class="proof">{figs}{say}</section>')
     close = ""
     if s.get("close"):
         cl = s["close"]
-        close = (f'<section class="close"><div><h2>{e(cl.get("title", ""))}</h2>'
+        close = (f'<section class="close rv"><div><h2>{e(cl.get("title", ""))}</h2>'
                  f'{opt(cl, "text", "p")}</div><div class="cta">'
                  f'<a href="#" class="btn btn-p btn-l">{e(cl.get("cta", s.get("cta", "Get started")))}</a>'
                  + (f'<a href="#" class="btn btn-s btn-l">{e(cl["cta2"])}</a>' if cl.get("cta2") else "")
@@ -847,7 +921,8 @@ def landing(s: dict, c: UCtx) -> str:
               "const w=+f.getAttribute('width'),h=+f.getAttribute('height');f.style.width=w+'px';f.style.height=h+'px';"
               "const fit=()=>f.style.transform=`scale(${v.clientWidth/w})`;new ResizeObserver(fit).observe(v);fit()}"
               "</script>") if pv else ""
-    return f'<div class="site">{site_nav(c)}<main id="main">{hero}{shot}{feats}{close}</main>{site_foot(c)}</div>{script}'
+    return (f'<div class="site">{site_nav(c)}<main id="main">{hero}{shot}{feats}{story}{proof}{close}</main>'
+            f'{site_foot(c)}</div>{script}')
 
 
 APP_LAYOUTS = ("dashboard", "table", "detail", "form", "settings", "empty", "onboarding")   # inside the app's shell
@@ -874,8 +949,10 @@ FIELDS = {
               "panel {title, text} (a plain field beside the form; without it, one calm column)",
     "pricing": "title*, plans* (2-4 of {name, price, period, text, features, cta}), highlight (the recommended "
                "plan's index), badge (its one word or two), kicker, subtitle, billing, billing_on, note",
-    "landing": "title*, kicker, subtitle, cta, cta2, note, preview (an earlier screen's name), features (2-4 of "
-               "{icon, title, text}), close {title, text, cta, cta2}",
+    "landing": "title*, kicker, subtitle, cta, cta2, note, image (a photo beside the headline), preview (an earlier "
+               "screen's name), features (2-4 of {icon, title, text}), story (1-3 of {title*, image*, text, kicker}: "
+               "a photo beside a short paragraph), proof {stats (2-4 of {value, label}), quote {text, name, role, "
+               "image}}, close {title, text, cta, cta2}",
 }
 APP_FIELDS = ("ui.app: name*, nav* (2-9 of a label or {label, icon, count}), nav_bottom, user {name, email, image}, "
               f"search, mark ({' | '.join(MARKS)} | none; default one from the name), logo (a picture instead); "
@@ -884,6 +961,15 @@ APP_FIELDS = ("ui.app: name*, nav* (2-9 of a label or {label, icon, count}), nav
 
 # ---------------------------------------------------------------------------------------------------------
 # build
+
+
+# Sections settle in as they come into view (once, 0.8 s, a short rise): only when the reader hasn't asked for less
+# motion, and only once the script runs, so a page without it shows everything at once.
+REVEAL = ("if(matchMedia('(prefers-reduced-motion: no-preference)').matches&&'IntersectionObserver'in window){"
+          "document.documentElement.classList.add('motion');addEventListener('DOMContentLoaded',()=>{"
+          "const io=new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){x.target.classList.add('in');"
+          "io.unobserve(x.target)}},{rootMargin:'0px 0px -6% 0px'});for(const el of document.querySelectorAll('.rv'))"
+          "io.observe(el)})}")
 
 
 @dataclass
@@ -903,7 +989,8 @@ def document(c: UCtx, title: str, body: str, lang: str) -> str:
             f'<link rel="preconnect" href="https://fonts.googleapis.com">'
             f'<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
             f'<link rel="stylesheet" href="{e(U.fonts_url(f))}">'
-            f'<style>{U.root_css(c.theme, c.radius)}'
+            + (f"<script>{REVEAL}</script>" if 'class="rv' in body or ' rv"' in body else "")
+            + f'<style>{U.root_css(c.theme, c.radius)}'
             f'{U.CSS}</style></head><body>{body}</body></html>')
 
 
@@ -929,7 +1016,11 @@ def build_screens(spec: dict, base_dir: Path) -> tuple[list[Screen], Theme | Non
     screens = ui.get("screens")
     if not isinstance(screens, list) or not screens:
         return [], theme, ["ui.screens: list the screens, each a layout and its fields"]
-    c = UCtx(theme, base_dir, ui.get("app") or {}, ui.get("site") or {}, U.colors(theme), U.fonts(theme))
+    app, site = dict(ui.get("app") or {}), ui.get("site") or {}
+    for k in ("name", "mark", "logo"):          # a site without an app names itself
+        if k not in app and site.get(k):
+            app[k] = site[k]
+    c = UCtx(theme, base_dir, app, site, U.colors(theme), U.fonts(theme))
     c.radius = th.get("radius", "soft")
     if c.radius not in U.RADII:
         return [], theme, [f"theme.radius: '{c.radius}'; choose one of: {', '.join(U.RADII)}"]
@@ -982,6 +1073,7 @@ QA = r"""
   for (let k = 0; k < 400 && !(window.loaded && f.contentDocument.body && f.contentDocument.body.childElementCount); k++)
     await new Promise(r => setTimeout(r, 50));
   const d = f.contentDocument, w = f.contentWindow;
+  d.documentElement.classList.remove('motion');      // measure the settled page, every section in place
   await d.fonts.ready;
   for (const fr of d.querySelectorAll('iframe')) { try { await fr.contentDocument.fonts.ready } catch (e) {} }
   await new Promise(r => setTimeout(r, 400));
@@ -1056,7 +1148,9 @@ QA = r"""
 def frame_page(html: str, w: int, h: int, qa: bool) -> str:
     return (f'<!doctype html><html><head><meta charset="utf-8"><style>html,body{{margin:0;overflow:hidden;'
             f'background:#fff}}iframe{{display:block;border:0;width:{w}px;height:{h}px}}</style></head><body>'
-            f'<iframe id="s" onload="window.loaded=true" srcdoc="{escape(html, quote=True)}"></iframe>'
+            # pictures and the check show the settled page: the entrance (REVEAL) is switched off once it loads
+            f'<iframe id="s" onload="window.loaded=true;try{{this.contentDocument.documentElement.classList.remove(\'motion\')}}'
+            f'catch(e){{}}" srcdoc="{escape(html, quote=True)}"></iframe>'
             + (f"<script>{QA}</script>" if qa else "") + "</body></html>")
 
 

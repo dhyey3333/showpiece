@@ -427,6 +427,39 @@ text-wrap:balance}
 .feats .i{color:var(--ink);margin-bottom:16px}
 .feats h3{font:var(--w-semi) var(--fs-md)/1.4 var(--body)}
 .feats p{margin-top:6px;color:var(--muted);text-wrap:pretty}
+.hero.has-pic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:56px;align-items:center;padding-top:48px}
+.hero.has-pic .disp{max-width:13ch}
+.pic{margin:0;border-radius:var(--r-l);overflow:hidden;background:var(--surface)}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+.hero .pic{aspect-ratio:4/5}
+.story{margin-top:112px;display:grid;gap:96px}
+.story .chap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center}
+.story .chap:nth-child(even) .pic{order:2}
+.story .pic{aspect-ratio:4/3}
+.story h2{font:var(--w-h1) 36px/1.1 var(--head);letter-spacing:var(--track-d);text-transform:var(--upper);max-width:16ch;
+text-wrap:balance}
+.story .txt p:not(.kick){margin-top:16px;color:var(--muted);font-size:var(--fs-md);line-height:1.6;max-width:44ch;
+text-wrap:pretty}
+.proof{margin-top:112px;padding-top:56px;border-top:1px solid var(--line);display:grid;gap:64px}
+.figs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:32px 40px}
+.figs .v{font:var(--w-h1) var(--fs-display2)/1 var(--head);letter-spacing:var(--track-d);font-variant-numeric:tabular-nums}
+.figs .l{margin-top:12px;color:var(--muted);max-width:26ch;text-wrap:pretty}
+.say{margin:0;max-width:34ch}
+.say blockquote{margin:0;font:var(--w-h1) 32px/1.25 var(--head);letter-spacing:var(--track-d);text-wrap:balance}
+.say figcaption{display:flex;align-items:center;gap:12px;margin-top:24px;color:var(--muted)}
+.say figcaption b{color:var(--ink);font-weight:var(--w-semi)}
+.proof.both{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px 80px;align-items:start}
+.proof.both .say{max-width:none}
+.proof.both blockquote{font-size:40px;line-height:1.18}
+.proof.both .figs{grid-template-columns:auto minmax(0,1fr);gap:0 28px}
+.proof.both .figs>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;padding:18px 0;border-top:1px solid var(--line)}
+.proof.both .figs>div:first-child{border-top:0;padding-top:4px}
+.proof.both .figs .v{font-size:40px}
+.proof.both .figs .l{margin-top:0}
+.rv{transition:none}      /* without .motion (pictures, the check) a fade already running stops at its end */
+html.motion .rv{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease);
+transition-delay:calc(var(--d,0) * 80ms)}
+html.motion .rv.in{opacity:1;transform:none}
 .close{margin-top:112px;padding-top:56px;border-top:1px solid var(--line);display:flex;justify-content:space-between;
 align-items:flex-end;gap:24px 48px;flex-wrap:wrap}
 .close h2{font:var(--w-h1) 40px/1.08 var(--head);letter-spacing:var(--track-d);text-transform:var(--upper);max-width:20ch;
@@ -581,6 +614,19 @@ font-size:12px;color:var(--muted);font-weight:var(--w-med)}
 .shot{margin:44px calc(-1 * var(--mpad)) 0 0;padding:1px 0 24px 1px;overflow:hidden}
 .shot .frame{width:680px}
 .feats{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:56px}
+.hero.has-pic{grid-template-columns:minmax(0,1fr);gap:32px;padding-top:36px}
+.hero .pic{aspect-ratio:4/3}
+.story{margin-top:64px;gap:56px}
+.story .chap{grid-template-columns:minmax(0,1fr);gap:24px}
+.story .chap:nth-child(even) .pic{order:0}
+.story h2{font-size:28px}
+.proof{margin-top:64px;padding-top:40px;gap:40px}
+.figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}
+.figs .v{font-size:36px}
+.say blockquote{font-size:24px}
+.proof.both{grid-template-columns:minmax(0,1fr);gap:32px}
+.proof.both blockquote{font-size:28px}
+.proof.both .figs .v{font-size:32px}
 .close{margin-top:64px;padding-top:40px}
 .close h2{font-size:30px}
 .close .cta{width:100%}

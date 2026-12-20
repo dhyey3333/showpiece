@@ -234,6 +234,81 @@ def test_the_accent_is_kept_for_the_primary_action_and_where_you_are():
                       ".btn-d", ".fld.bad .inp", ".fld .err", ".card.danger", ".danger .set-h h2"}, status
 
 
+def told_landing() -> dict:
+    """A landing page that tells its story with photos: one beside the headline, two chapters, figures and a quote,
+    for a site with no app (it names itself)."""
+    return {"theme": {"palette": "mono", "type": "editorial"},
+            "ui": {"site": {"name": "Northline Huts", "links": ["Huts", "Routes"], "cta": "Book a bed",
+                            "footer": "Northline Huts"},
+                   "screens": [{"layout": "landing", "name": "home", "kicker": "Fourteen huts", "title": "Walk hut to hut",
+                                "subtitle": "Book a bed in one hut or a whole route.", "cta": "Plan a route",
+                                "image": {"src": "person-1.jpg", "alt": "A hut below the peaks", "focus": [0.3, 0.6]},
+                                "features": [{"icon": "calendar", "title": "One booking", "text": "A bed in every hut."},
+                                             {"icon": "pin", "title": "A day apart", "text": "Five to seven hours."}],
+                                "story": [{"kicker": "The routes", "title": "Five routes, two to six days",
+                                           "text": "From a weekend on the lakes to six days on the ridge.",
+                                           "image": "person-2.jpg"},
+                                          {"title": "Thirty kilometres in a day", "text": "The race runs the High Route.",
+                                           "image": {"src": "person-1.jpg", "alt": ""}}],
+                                "proof": {"stats": [{"value": "38,400", "label": "nights booked last summer"},
+                                                    {"value": "3.1", "label": "nights in an average stay"}],
+                                          "quote": {"text": "We never carried more than lunch.", "name": "Ana Ferreira",
+                                                    "role": "walked the High Route"}},
+                                "close": {"title": "Bookings open on 1 March", "cta": "Join the list"}}]}}
+
+
+def test_a_landing_page_tells_its_story_with_photos_figures_and_a_quote():
+    html = build(told_landing())[0].html
+    hero = re.search(r'<section class="hero has-pic">.*?</section>', html).group(0)
+    # the photo beside the headline keeps its whole frame; CSS crops it to each width, held on its focus
+    assert '<figure class="pic rv"' in hero and 'alt="A hut below the peaks"' in hero
+    assert "object-position:30% 60%" in hero and "data:image/jpeg;base64," in hero
+    story = re.search(r'<section class="story">.*?</section>', html).group(0)
+    assert story.count('class="chap rv"') == 2 and story.count("<figure") == 2 and story.count("<h2>") == 2
+    assert '<p class="kick">The routes</p>' in story and "object-position:50% 50%" in story
+    # figures and a quote: the quote with its curly marks, who said it, and their initials (no photo given)
+    proof = re.search(r'<section class="proof both">.*?</section>', html).group(0)
+    assert proof.index("<blockquote>") < proof.index('class="figs"')
+    assert "<blockquote>\u201cWe never carried more than lunch.\u201d</blockquote>" in proof
+    assert "<b>Ana Ferreira</b> walked the High Route" in proof and ">AF</span>" in proof
+    # the sections settle in as they arrive, unless the reader asks for less motion
+    assert "<script>" + U.REVEAL + "</script>" in html and "prefers-reduced-motion: no-preference" in U.REVEAL
+    assert html.index(U.REVEAL) < html.index("<body>")              # set before the page draws: no flash
+    assert "html.motion .rv{opacity:0" in html
+
+
+def test_a_site_without_an_app_names_itself_and_does_not_repeat_its_name():
+    html = build(told_landing())[0].html
+    assert html.count("<b>Northline Huts</b>") == 2                  # the header and the footer's wordmark
+    foot = re.search(r'<footer class="foot">.*?</footer>', html).group(0)
+    assert "<span>Northline Huts</span>" not in foot                 # its footer line was the name again
+    sp = told_landing()
+    del sp["ui"]["site"]["name"]
+    assert any("ui.site.name" in p for p in problems_of(sp))         # never the word "App" in its place
+
+
+def test_screens_without_entrances_carry_no_motion_script():
+    for sc in build(spec()):
+        assert (U.REVEAL in sc.html) == (sc.layout == "landing"), sc.name
+
+
+@pytest.mark.parametrize("change,want", [
+    (lambda s: s["story"][0].pop("image"), "story 1 of the landing page needs a title and an image"),
+    (lambda s: s["story"].extend([s["story"][0]] * 2), "story takes 1 to 3"),
+    (lambda s: s.update(proof={"note": "x"}), "proof takes stats"),
+    (lambda s: s["proof"].update(stats=[{"value": "1"}]), "proof stats takes 2 to 4"),
+    (lambda s: s["proof"].update(quote={"name": "Ana"}), "quote needs its text"),
+    (lambda s: s.update(image="nowhere.jpg"), "image not found: nowhere.jpg"),
+    (lambda s: s.update(image={"alt": "x"}), "give the photo as a file name or {src, alt, focus}"),
+    (lambda s: s.update(image={"src": "person-1.jpg", "focus": [50, 50]}), "focus is [x, y], each from 0 to 1"),
+    (lambda s: s["story"][1]["image"].update(focus=[0.5]), "story 2 of the landing page: focus is [x, y]"),
+])
+def test_a_landing_page_says_what_is_wrong_with_its_story_and_proof(change, want):
+    sp = told_landing()
+    change(sp["ui"]["screens"][0])
+    assert any(want in p for p in problems_of(sp)), problems_of(sp)
+
+
 # --- in a browser ---------------------------------------------------------------------------------------------------
 
 def measure(sc: U.Screen, device: str, js: str, tmp_path) -> dict:
@@ -348,3 +423,30 @@ def test_only_a_signed_change_is_coloured_as_a_rise_or_fall():
     assert 'class="bad-t">+3<' in U.stat({"label": "Waitlist", "value": "9", "change": "+3", "invert": True})
     assert 'class="bad-t">−£3,120<' in U.stat({"label": "Paid", "value": "£1", "change": "−£3,120"})
     assert 'class="flat-t">of 42<' in U.stat({"label": "Checked in", "value": "17", "change": "of 42"})
+
+
+@needs_chrome
+def test_a_told_landing_page_passes_and_lays_out_at_both_widths(tmp_path):
+    sc = build(told_landing())[0]
+    for device in U.DEVICES:
+        res = U.look(CHROME, sc, device, tmp_path, None)
+        assert [i["msg"] for i in res["items"] if i["level"] == "FAIL"] == [], (device, res["items"])
+    js = ("const r=q=>[...d.querySelectorAll(q)].map(e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.right]});"
+          "return {motion:d.documentElement.classList.contains('motion'),"
+          "hidden:[...d.querySelectorAll('.rv')].filter(e=>d.defaultView.getComputedStyle(e).opacity!=='1').map(e=>e.className+' '+d.defaultView.getComputedStyle(e).opacity),"
+          "hero:r('.hero .copy, .hero .pic'),pic:r('.chap .pic'),txt:r('.chap .txt'),"
+          "say:r('.proof .say'),figs:r('.proof .figs'),label:r('.figs .l')}")
+    desk = measure(sc, "desktop", js, tmp_path)
+    # pictures show the settled page: nothing left mid-entrance
+    assert desk["motion"] is False and desk["hidden"] == [], desk["hidden"]
+    (cl, ct, cr), (pl, pt, pr) = desk["hero"]
+    assert pl >= cr                                                  # the photo beside the headline, on the right
+    assert desk["pic"][0][2] <= desk["txt"][0][0]                    # chapter 1: photo left, words right
+    assert desk["txt"][1][2] <= desk["pic"][1][0]                    # chapter 2: the other way round
+    assert desk["say"][0][2] <= desk["figs"][0][0]                   # the quote beside the figures
+    assert len({round(x[0]) for x in desk["label"]}) == 1            # the figures' labels share one edge
+    phone = measure(sc, "phone", js, tmp_path)
+    (cl, ct, cr), (pl, pt, pr) = phone["hero"]
+    assert pt > ct and abs(pl - cl) < 1                              # stacked: the photo under the words
+    for (pl, pt, _), (tl, tt, _) in zip(phone["pic"], phone["txt"]):
+        assert pt < tt                                               # every chapter's photo above its words
