@@ -102,7 +102,8 @@ The engine makes the decisions that make generated slides look generated, so the
 - **Ten palettes with one accent each**, from a newsprint white with signal red to a full cobalt field, and six type
   pairings. A brand colour is darkened or lightened wherever text needs the contrast, so even a pale yellow works.
 - **Motion with restraint.** One ease-out curve in PowerPoint and the browser; a figure that repeats grows from one
-  slide into the next; headlines rise word by word. Nothing bounces, spins or flies in letter by letter.
+  slide into the next; headlines rise word by word; an app page's blocks enter once, in reading order, while its
+  figures stay still. Nothing bounces, spins or flies in letter by letter.
 - **Screens without the template tells.** No letter-in-a-square logo, no four identical KPI cards, no gradient
   under the chart, no fake browser bar. Pricing plans line up on shared rows whatever their words.
 

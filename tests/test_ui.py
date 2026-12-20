@@ -287,9 +287,34 @@ def test_a_site_without_an_app_names_itself_and_does_not_repeat_its_name():
     assert any("ui.site.name" in p for p in problems_of(sp))         # never the word "App" in its place
 
 
-def test_screens_without_entrances_carry_no_motion_script():
+def test_only_screens_with_an_entrance_carry_the_motion_script():
     for sc in build(spec()):
-        assert (U.REVEAL in sc.html) == (sc.layout == "landing"), sc.name
+        assert (U.REVEAL in sc.html) == (sc.layout not in ("signin", "pricing")), sc.name
+
+
+def test_an_app_page_enters_block_by_block_in_reading_order():
+    by = {sc.name: sc for sc in build(spec())}
+    tagged = lambda sc: [(t, c.split()[0], int(c.split()[-1][1:])) for t, c in
+                         re.findall(r'<([a-z]+)[^>]*class="([^"]*\ben e\d+)"', sc.html)]
+    assert tagged(by["overview"]) == [("header", "ph", 0)] + [("div", "kpi", k) for k in range(1, 5)] + \
+        [("section", "card", k) for k in range(5, 8)]
+    assert [b for _, b, _ in tagged(by["settings"])] == ["ph", "tabs", "card", "card", "card"]
+    assert [b for _, b, _ in tagged(by["invoice"])] == ["ph", "card", "card", "card"], "a detail page's columns hold"
+    for sc in by.values():
+        side = re.search(r'<aside class="side".*?</aside>', sc.html, re.S)
+        assert not side or " en e" not in side.group(0), "the sidebar stays still"
+        assert not re.search(r'class="(top|mtop|mtab)[^"]* en e', sc.html), "so do the top and tab bars"
+    # past the eighth block, the rest enter with it
+    many = [f'<section class="card">{k}</section>' for k in range(12)]
+    assert U.entrance("".join(many)).count(" en e8") == 4
+
+
+def test_a_landing_preview_of_an_app_page_stays_still():
+    sp = spec()
+    sp["ui"]["screens"][-1]["preview"] = sp["ui"]["screens"][0].get("name") or "overview"
+    home = next(sc for sc in build(sp) if sc.layout == "landing")
+    src = re.search(r'srcdoc="([^"]*)"', home.html).group(1)
+    assert "en e1" in src and "matchMedia" not in src, "the blocks are tagged but nothing turns the motion on"
 
 
 @pytest.mark.parametrize("change,want", [
@@ -450,3 +475,57 @@ def test_a_told_landing_page_passes_and_lays_out_at_both_widths(tmp_path):
     assert pt > ct and abs(pl - cl) < 1                              # stacked: the photo under the words
     for (pl, pt, _), (tl, tt, _) in zip(phone["pic"], phone["txt"]):
         assert pt < tt                                               # every chapter's photo above its words
+
+
+@needs_chrome
+@pytest.mark.parametrize("device", ["desktop", "phone"])
+def test_initials_sit_in_the_middle_of_every_avatar(device, tmp_path):
+    # the account block's styles once reached the avatar inside it and pushed its initials into a corner
+    sp = spec()
+    del sp["ui"]["app"]["user"]["image"]
+    sc = next(s for s in build(sp) if s.name == "invoices")
+    got = measure(sc, device, "return [...d.querySelectorAll('.av')].filter(a=>!a.querySelector('img')"
+                              "&&a.getBoundingClientRect().width).map(a=>{const b=a.getBoundingClientRect(),"
+                              "r=d.createRange();r.selectNodeContents(a);const t=r.getBoundingClientRect(),"
+                              "cs=d.defaultView.getComputedStyle(a);return {where:a.parentElement.className,"
+                              "dx:(t.left+t.width/2)-(b.left+b.width/2),dy:(t.top+t.height/2)-(b.top+b.height/2),"
+                              "size:cs.fontSize,display:cs.display}})", tmp_path)
+    assert len(got) >= 8
+    if device == "desktop":          # a phone shows the tab bar, not the sidebar with the account block
+        assert any(a["where"] == "me" for a in got), "the account block's avatar is measured"
+    for a in got:
+        assert a["display"] == "grid" and a["size"] == "12px", a
+        assert abs(a["dx"]) <= 1.5 and abs(a["dy"]) <= 1.5, a
+
+
+def play(html: str, tmp_path, *flags) -> dict:
+    """Open a screen as a reader would (no frame, no check) and record its animations on the first frame and
+    1.5 s later."""
+    probe = ("<script>requestAnimationFrame(()=>{const first=document.getAnimations().map(a=>({name:a.animationName,"
+             "delay:a.effect.getTiming().delay,block:a.effect.target.className.split(' ')[0]}));"
+             "setTimeout(()=>{const s=document.createElement('script');s.type='application/json';s.id='m';"
+             "s.textContent=JSON.stringify({motion:document.documentElement.classList.contains('motion'),first,"
+             "left:document.getAnimations().length,settled:[...document.querySelectorAll('.en')].every(e=>"
+             "getComputedStyle(e).opacity==='1'&&getComputedStyle(e).transform==='none')});"
+             "document.body.append(s)},1500)})</script>")
+    page = tmp_path / "play.html"
+    page.write_text(html.replace("</body>", probe + "</body>"), encoding="utf-8")
+    dom = check._chrome(CHROME, ["--virtual-time-budget=10000", "--window-size=1440,900", *flags, "--dump-dom",
+                                 page.resolve().as_uri()]).stdout
+    return json.loads(re.search(r'<script type="application/json" id="m">(.*?)</script>', dom, re.S).group(1))
+
+
+@needs_chrome
+def test_an_app_page_plays_its_entrance_once_and_settles(tmp_path):
+    sc = next(s for s in build(spec()) if s.name == "overview")
+    got = play(sc.html, tmp_path)
+    assert got["motion"]
+    assert [(a["block"], a["delay"]) for a in got["first"]] == \
+        [("ph", 0)] + [("kpi", 40 * k) for k in range(1, 5)] + [("card", 40 * k) for k in range(5, 8)]
+    assert all(a["name"] == "en" for a in got["first"])
+    assert got["left"] == 0 and got["settled"], "after half a second nothing is moving and every block is in place"
+    still = play(sc.html, tmp_path, "--force-prefers-reduced-motion")
+    assert not still["motion"] and still["first"] == [] and still["settled"], "less motion: none at all"
+    framed = measure(sc, "desktop", "return {n:d.getAnimations().length,m:d.documentElement.classList.contains("
+                                    "'motion')}", tmp_path)
+    assert framed == {"n": 0, "m": False}, "the check and the pictures see the page settled"

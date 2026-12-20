@@ -525,8 +525,58 @@ def wordmark(c: UCtx, tag: str = "div", cls: str = "brand") -> str:
     return f'<{tag}{href} class="{cls}">{mark_of(c)}<b>{e(name)}</b></{tag}>'
 
 
+# The blocks of an app page enter once, in reading order: the header, each figure, each card. Wrappers (grids,
+# stacks, the figure strip, a detail page's columns) only hold blocks; the sidebar and top bar stay still.
+ENTER_WRAPS = {"g1", "g2", "g3", "stack", "kpis", "g-detail"}
+ENTER_STEPS = 8          # blocks after the eighth enter with it
+
+
+def entrance(body: str) -> str:
+    """Give each block of a page's body the classes `en eN`: N, its place in reading order, sets its delay."""
+    from html.parser import HTMLParser
+
+    void = {"area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+    starts = [0]
+    for ln in body.split("\n")[:-1]:
+        starts.append(starts[-1] + len(ln) + 1)
+    marks: list[tuple[int, str]] = []
+
+    class Walk(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=False)
+            self.open: list[tuple[bool, set]] = []      # per open element: do its children enter, its classes
+
+        def handle_starttag(self, tag, attrs):
+            cls = set((dict(attrs).get("class") or "").split())
+            parent = self.open[-1] if self.open else None
+            holds = parent is None or parent[0]
+            wrap = bool(ENTER_WRAPS & cls) or (tag == "div" and not cls and parent is not None
+                                               and "g-detail" in parent[1])
+            if holds and not wrap:
+                ln, col = self.getpos()
+                marks.append((starts[ln - 1] + col, self.get_starttag_text()))
+            if tag not in void:
+                self.open.append((holds and wrap, cls))
+
+        def handle_endtag(self, tag):
+            if tag not in void and self.open:
+                self.open.pop()
+
+    Walk().feed(body)
+    out, last = [], 0
+    for k, (at, tag) in enumerate(marks):
+        add = f"en e{min(k, ENTER_STEPS)}"
+        out.append(body[last:at])
+        out.append(re.sub(r'class="([^"]*)"', lambda m: f'class="{m.group(1)} {add}"', tag, count=1) if 'class="' in tag
+                   else re.sub(r"^<([a-zA-Z0-9]+)", lambda m: f'<{m.group(1)} class="{add}"', tag))
+        last = at + len(tag)
+    out.append(body[last:])
+    return "".join(out)
+
+
 def shell(c: UCtx, active: str, body: str) -> str:
     app = c.app
+    body = entrance(body)
     main, low = nav_items(app)
 
     def link(v, cls=""):
@@ -864,7 +914,7 @@ def landing(s: dict, c: UCtx) -> str:
         if pv not in c.others:
             raise SpecError(f"the landing page's preview '{pv}' is not a screen built before it; list it earlier "
                             f"in ui.screens (screens: {', '.join(c.others) or 'none'})")
-        src = e(c.others[pv])
+        src = e(c.others[pv].replace(f"<script>{REVEAL}</script>", ""))    # the preview stays still
         shot = (f'<div class="shot rv" style="--d:4" aria-hidden="true"><div class="frame"><div class="view"><iframe title="" '
                 f'tabindex="-1" width="1440" height="900" srcdoc="{src}"></iframe></div></div></div>')
     feats = ""
@@ -989,7 +1039,7 @@ def document(c: UCtx, title: str, body: str, lang: str) -> str:
             f'<link rel="preconnect" href="https://fonts.googleapis.com">'
             f'<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
             f'<link rel="stylesheet" href="{e(U.fonts_url(f))}">'
-            + (f"<script>{REVEAL}</script>" if 'class="rv' in body or ' rv"' in body else "")
+            + (f"<script>{REVEAL}</script>" if 'class="rv' in body or ' rv"' in body or ' en e' in body else "")
             + f'<style>{U.root_css(c.theme, c.radius)}'
             f'{U.CSS}</style></head><body>{body}</body></html>')
 

@@ -200,3 +200,39 @@ def test_every_new_field_is_documented():
         if lay in LAYOUTS and len(vs) > 1:
             assert all(v in FIELDS[lay] for v in vs), lay
     assert "page_numbers" in COMMON and "variant" in COMMON
+
+# Every layout in every composition it has, with its fields filled. The deck picks one composition per slide, so
+# without this a composition can go untested: the inset picture with a caption crashed this way.
+from showpiece.layouts import VARIANTS as _VARIANTS
+import json as _json
+from conftest import FIX as _FIX
+
+_ALL = _json.loads((_FIX / "all-layouts.json").read_text(encoding="utf-8"))["slides"]
+_COMPOSITIONS = [(i, v) for i, sl in enumerate(_ALL) for v in _VARIANTS.get(sl["layout"], ())]
+
+
+def _in_composition(slide, v):
+    s = copy.deepcopy(slide)
+    s["variant"] = v
+    if s["layout"] == "cover" and v in ("split", "full"):
+        s["image"] = {"src": "cafe-light.jpg", "alt": "A cafe counter in daylight"}
+    if s["layout"] == "quote" and v != "image":
+        s.pop("image", None)
+    if s["layout"] == "team" and v == "portraits":
+        for k, p in enumerate(s["people"]):
+            p.setdefault("image", f"person-{k % 2 + 1}.jpg")
+    if s["layout"] == "stats" and v == "grid":
+        s["stats"].append({"value": "31", "label": "wholesale accounts", "note": "up from 22"})
+    return s
+
+
+@pytest.mark.parametrize("i,v", _COMPOSITIONS, ids=[f"{_ALL[i]['layout']}-{v}" for i, v in _COMPOSITIONS])
+@pytest.mark.parametrize("palette", [LIGHT, DARK])
+def test_every_layout_builds_in_every_composition(deck_spec, tmp_path, i, v, palette):
+    spec = dict(deck_spec, theme={"palette": palette, "type": "editorial"},
+                slides=[_in_composition(deck_spec["slides"][i], v)])
+    slides, _, problems = build(spec, tmp_path)
+    assert problems == []
+    assert slides[0].variant == v
+    found = [f for f in check.static(slides) if f["level"] == "FAIL"]
+    assert found == [], found

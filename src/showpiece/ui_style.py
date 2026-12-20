@@ -145,9 +145,9 @@ font-weight:var(--w-med);transition:background-color .15s,color .15s}
 .nav.low{margin-top:auto}
 .me{display:flex;align-items:center;gap:10px;padding:12px 8px 2px;border-top:1px solid var(--line)}
 .me>div{min-width:0}
-.me b,.me span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.me b{font-weight:var(--w-med);font-size:var(--fs-sm)}
-.me span{font-size:var(--fs-cap);color:var(--muted)}
+.me>div>b,.me>div>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me>div>b{font-weight:var(--w-med);font-size:var(--fs-sm)}
+.me>div>span{font-size:var(--fs-cap);color:var(--muted)}
 .nav:not(.low)+.me{margin-top:auto}
 .top{display:flex;align-items:center;gap:2px;height:56px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
 .top .sp{flex:1}
@@ -460,6 +460,11 @@ text-wrap:pretty}
 html.motion .rv{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease);
 transition-delay:calc(var(--d,0) * 80ms)}
 html.motion .rv.in{opacity:1;transform:none}
+/* An app page's blocks enter once, in reading order: 8 px up and in, 280 ms each, 40 ms apart. Data does not
+   move: figures and bars arrive with their block. Without .motion (pictures, the check, less motion) nothing does. */
+@keyframes en{from{opacity:0;transform:translateY(8px)}}
+html.motion .en{animation:en .28s var(--ease) backwards}
+html.motion .e1{animation-delay:40ms}html.motion .e2{animation-delay:80ms}html.motion .e3{animation-delay:120ms}html.motion .e4{animation-delay:160ms}html.motion .e5{animation-delay:200ms}html.motion .e6{animation-delay:240ms}html.motion .e7{animation-delay:280ms}html.motion .e8{animation-delay:320ms}
 .close{margin-top:112px;padding-top:56px;border-top:1px solid var(--line);display:flex;justify-content:space-between;
 align-items:flex-end;gap:24px 48px;flex-wrap:wrap}
 .close h2{font:var(--w-h1) 40px/1.08 var(--head);letter-spacing:var(--track-d);text-transform:var(--upper);max-width:20ch;

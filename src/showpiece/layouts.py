@@ -736,6 +736,7 @@ def _stats(s, n, total, ctx: Ctx, v, its, hi):
     sl = Slide(bg=c["bg"], layout="stats")
     y0, y_min = top_head(ctx, sl, s, n)
     k = len(its)
+    size = [0.0]      # the figures' size, set by _fit_figures for each try
 
     def figure(tr, i, it, x, w, y, vs):
         on = i == hi
@@ -758,6 +759,7 @@ def _stats(s, n, total, ctx: Ctx, v, its, hi):
         vs = min(fill_size(ctx, str(it["value"]), "stat", fw, hi=88, lo=36) for it in its)
 
         def draw(tr, sc, y):
+            vs = size[0]
             for i, it in enumerate(its):
                 tr.add(Line(ctx.x0, y, ctx.x1 - ctx.x0, 0, name=f"stat{i}.rule",
                             color=c["accent"] if i == hi else c["line"], weight=2 if i == hi else 1))
@@ -774,7 +776,7 @@ def _stats(s, n, total, ctx: Ctx, v, its, hi):
                     note.y = (lab.y + lab.h + 6) if lab else cap_top(val)
                     bot = max(bot, note.y + note.h)
                 y = bot + 22
-        return _finish(sl, ctx, y0, draw, n, total, y_min)
+        return _fit_figures(sl, ctx, y0, draw, n, total, y_min, vs, size)
 
     rows = [its[:2], its[2:]] if v == "grid" else [its]
     ncol = 2 if v == "grid" else k
@@ -788,13 +790,28 @@ def _stats(s, n, total, ctx: Ctx, v, its, hi):
             for j, it in enumerate(row):
                 i = r * ncol + j
                 x, w = cols[j]
-                vals.append(figure(tr, i, it, x, w, y, vs))
+                vals.append(figure(tr, i, it, x, w, y, size[0]))
                 blocks.append(list(words(tr, i, it, x, w)))
             under = max(t.y + t.h + ink(t.style)[1] for t in vals) + 6
             bottom = align_rows(blocks, under, [6])
             y = max(bottom, under) + 36
 
-    return _finish(sl, ctx, y0, draw, n, total, y_min)
+    return _fit_figures(sl, ctx, y0, draw, n, total, y_min, vs, size)
+
+
+def _fit_figures(sl, ctx: Ctx, y0, draw, n, total, y_min, vs, size: list):
+    """Figures are sized to fill their column's width, which can make a stack of them (rows, a grid) too tall for
+    the slide: step them down until it fits, but not below twice the label's size, where a figure stops reading as
+    the point of the slide. The words keep their size, and the last try's error stands."""
+    floor = max(44.0, min(vs, 2 * ctx.sz(21, 18)))
+    sizes = [vs] + [float(v) for v in range(int(vs) - 4, int(floor) - 1, -4)]
+    for k, v in enumerate(sizes):
+        size[:] = [v]
+        try:
+            return _finish(sl, ctx, y0, draw, n, total, y_min)
+        except SpecError:
+            if k == len(sizes) - 1:
+                raise
 
 
 # A short body sits in the room between its title and the bottom margin, a little above the middle (the optical
@@ -980,7 +997,8 @@ def _image(s, n, ctx: Ctx, v):
         sl = Slide(bg=c["bg"], layout="image")
         tx, tw = ctx.col(1, 7)
         title = ctx.text(sl, "title", s["title"], tx, 0, tw, "title", what=f"slide {n} title", lines=2, min_size=28)
-        cap = ctx.text(sl, "caption", s["caption"], *ctx.col(9, 4), "body", what=f"slide {n} caption",
+        cx, cw = ctx.col(9, 4)
+        cap = ctx.text(sl, "caption", s["caption"], cx, 0, cw, "body", what=f"slide {n} caption",
                        color=c["muted"], lines=4, size=ctx.sz(17)) if s.get("caption") else None
         title.y = ctx.bottom - title.h
         if cap:
