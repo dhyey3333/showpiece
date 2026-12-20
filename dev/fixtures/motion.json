@@ -1,0 +1,168 @@
+{
+  "name": "motion",
+  "title": "Northwind Coffee: Q3 review",
+  "footer": "Northwind Coffee · Q3 review",
+  "theme": {
+    "palette": "paper",
+    "type": "modern",
+    "radius": "soft"
+  },
+  "motion": "auto",
+  "slides": [
+    {
+      "layout": "cover",
+      "kicker": "Quarterly review",
+      "title": "Q3: our best quarter since we opened",
+      "subtitle": "What grew, what didn't, and the three bets for Q4",
+      "meta": "Alex Rivera · 18 October 2026"
+    },
+    {
+      "layout": "agenda",
+      "items": [
+        "Where we landed",
+        "What drove growth",
+        "Where we lost ground",
+        "The plan for Q4"
+      ]
+    },
+    {
+      "layout": "stats",
+      "title": "Every core number moved the right way",
+      "stats": [
+        {
+          "value": "$1.24M",
+          "label": "revenue",
+          "note": "up from $1.05M"
+        },
+        {
+          "value": "62%",
+          "label": "gross margin",
+          "note": "up 3 points"
+        },
+        {
+          "value": "4,180",
+          "label": "subscribers",
+          "note": "up 27%"
+        }
+      ]
+    },
+    {
+      "layout": "split",
+      "kicker": "The roastery",
+      "title": "Roasting moved next door in July",
+      "body": "The new roaster doubles capacity and cuts delivery from five days to two.\nIt also frees the café's back room for seating.",
+      "image": {
+        "src": "roastery-dark.jpg",
+        "alt": "The new roaster"
+      }
+    },
+    {
+      "layout": "image",
+      "image": {
+        "src": "roastery-dark.jpg",
+        "alt": "The new roaster"
+      },
+      "title": "The roaster runs six days a week",
+      "caption": "The first batch comes out at six"
+    },
+    {
+      "layout": "process",
+      "title": "How an office plan starts",
+      "steps": [
+        {
+          "title": "Tasting",
+          "text": "We bring three coffees to the office for a morning."
+        },
+        {
+          "title": "Pick a plan",
+          "text": "Weekly or monthly, paused any time."
+        },
+        {
+          "title": "First delivery",
+          "text": "Within 48 hours of roasting."
+        },
+        {
+          "title": "Check-in",
+          "text": "A call after the first month."
+        }
+      ],
+      "motion": "click"
+    },
+    {
+      "layout": "cards",
+      "title": "Three bets for Q4",
+      "highlight": 0,
+      "cards": [
+        {
+          "value": "$40k",
+          "title": "Afternoon menu",
+          "text": "Fill the empty afternoons with food and filter coffee."
+        },
+        {
+          "value": "$65k",
+          "title": "Gift boxes",
+          "text": "Holiday boxes for offices and subscribers."
+        },
+        {
+          "value": "$120k",
+          "title": "Second café",
+          "text": "Harbour Street, opening in December."
+        }
+      ],
+      "motion": "click"
+    },
+    {
+      "layout": "chart",
+      "title": "Subscriptions overtook café sales in August",
+      "kind": "line",
+      "categories": [
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep"
+      ],
+      "series": [
+        {
+          "name": "Subscriptions",
+          "values": [
+            120,
+            138,
+            151,
+            170,
+            196,
+            214
+          ]
+        },
+        {
+          "name": "Café",
+          "values": [
+            180,
+            176,
+            182,
+            179,
+            185,
+            181
+          ]
+        }
+      ],
+      "prefix": "$",
+      "suffix": "k",
+      "takeaway": {
+        "value": "+78%",
+        "text": "subscription revenue since April"
+      },
+      "source": "Source: Northwind sales system, Apr-Sep 2026"
+    },
+    {
+      "layout": "closing",
+      "title": "Questions before we vote on Q4?",
+      "subtitle": "The three bets need a yes by Friday",
+      "contact": [
+        "alex@northwind.example",
+        "northwind.example/q3"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+out/
+dev/out/
+.chrome-*/
+build/
+dist/
+*.egg-info/

@@ -1,0 +1,80 @@
+{
+ "name": "list",
+ "sizes": [
+  "a3",
+  "instagram",
+  "story"
+ ],
+ "theme": {
+  "palette": "navy",
+  "type": "technical"
+ },
+ "poster": {
+  "layout": "list",
+  "kicker": "Spring 2027",
+  "title": "Thursday **lectures**",
+  "items": [
+   {
+    "meta": "14 Jan",
+    "text": "Buildings that wait",
+    "note": "Ines Duarte, architect"
+   },
+   {
+    "meta": "28 Jan",
+    "text": "A grid is a promise",
+    "note": "Tomas Lind, typographer"
+   },
+   {
+    "meta": "11 Feb",
+    "text": "Concrete, slowly",
+    "note": "Amara Osei, engineer"
+   },
+   {
+    "meta": "25 Feb",
+    "text": "Drawing by hand, still",
+    "note": "Kenji Ward, illustrator"
+   },
+   {
+    "meta": "11 Mar",
+    "text": "What the river wants",
+    "note": "Lena Brandt, landscape architect"
+   }
+  ],
+  "details": [
+   {
+    "label": "Where",
+    "text": "Hall B, 6.30 pm"
+   }
+  ],
+  "cta": "Free, book at arch.example",
+  "org": "School of Architecture"
+ },
+ "overrides": {
+  "social": {
+   "items": [
+    {
+     "meta": "14 Jan",
+     "text": "Buildings that wait",
+     "note": "Ines Duarte"
+    },
+    {
+     "meta": "28 Jan",
+     "text": "A grid is a promise",
+     "note": "Tomas Lind"
+    },
+    {
+     "meta": "11 Feb",
+     "text": "Concrete, slowly",
+     "note": "Amara Osei"
+    },
+    {
+     "meta": "11 Mar",
+     "text": "What the river wants",
+     "note": "Lena Brandt"
+    }
+   ],
+   "details": null,
+   "cta": "Free entry, arch.example"
+  }
+ }
+}

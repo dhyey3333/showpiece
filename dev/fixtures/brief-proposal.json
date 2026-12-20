@@ -1,0 +1,203 @@
+{
+ "name": "hollis-proposal",
+ "title": "Hollis Bakeries: website and online ordering proposal",
+ "footer": "Fieldnote Studio for Hollis Bakeries",
+ "theme": {
+  "palette": "newsprint",
+  "type": "editorial",
+  "radius": "soft"
+ },
+ "slides": [
+  {
+   "layout": "cover",
+   "title": "A website that takes orders for Hollis Bakeries",
+   "subtitle": "Proposal for a new site with online ordering",
+   "kicker": "Fieldnote Studio",
+   "meta": "Prepared for Maya Hollis · 12 February 2027"
+  },
+  {
+   "layout": "text",
+   "title": "What we heard",
+   "bullets": [
+    "Customers can't order on their phones: the site breaks on small screens",
+    "A third of orders still come in by phone, at the busiest hour of the morning",
+    "Custom cakes run on email threads that staff have to chase",
+    "Each of the 14 shops updates its own hours by hand"
+   ]
+  },
+  {
+   "layout": "chart",
+   "title": "A third of orders still come in by phone",
+   "kind": "donut",
+   "categories": [
+    "Walk-in",
+    "Phone",
+    "Email"
+   ],
+   "series": [
+    61,
+    32,
+    7
+   ],
+   "highlight": "Phone",
+   "suffix": "%",
+   "source": "Hollis till and phone records, October to December 2026"
+  },
+  {
+   "layout": "statement",
+   "text": "Our goal: **half of all cake orders** placed online within a year of launch."
+  },
+  {
+   "layout": "process",
+   "title": "How we'll work",
+   "steps": [
+    {
+     "title": "Discover",
+     "text": "Two weeks in the shops and on the phones with your staff."
+    },
+    {
+     "title": "Design",
+     "text": "Four weeks: the site and ordering flow, tested with customers."
+    },
+    {
+     "title": "Build",
+     "text": "Six weeks, with a working preview every Friday."
+    },
+    {
+     "title": "Launch",
+     "text": "Two weeks: staff training, then one shop first."
+    }
+   ]
+  },
+  {
+   "layout": "timeline",
+   "title": "Fourteen weeks from kickoff to launch",
+   "events": [
+    {
+     "date": "3 Mar",
+     "title": "Kickoff",
+     "text": "Shop visits begin"
+    },
+    {
+     "date": "17 Mar",
+     "title": "Findings",
+     "text": "What to build, agreed"
+    },
+    {
+     "date": "14 Apr",
+     "title": "Designs signed off",
+     "text": "Site and ordering flow"
+    },
+    {
+     "date": "26 May",
+     "title": "Pilot shop",
+     "text": "Live at one location"
+    },
+    {
+     "date": "9 Jun",
+     "title": "All 14 shops",
+     "text": "Online ordering everywhere"
+    }
+   ],
+   "highlight": 4
+  },
+  {
+   "layout": "cards",
+   "title": "Three ways to start",
+   "cards": [
+    {
+     "value": "$18,000",
+     "title": "Essentials",
+     "text": "A fast, mobile site with every shop's hours and menu."
+    },
+    {
+     "value": "$34,000",
+     "title": "Ordering",
+     "text": "Everything in Essentials, plus online orders and custom cakes. Our recommendation."
+    },
+    {
+     "value": "$52,000",
+     "title": "Ordering + app",
+     "text": "Everything in Ordering, plus an app with loyalty stamps."
+    }
+   ],
+   "highlight": 1
+  },
+  {
+   "layout": "table",
+   "title": "What each package includes",
+   "rows": [
+    [
+     "",
+     "Essentials",
+     "Ordering",
+     "Ordering + app"
+    ],
+    [
+     "Mobile site, 14 shop pages",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Hours and menus staff can edit",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Order ahead for pickup",
+     "No",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Custom cake requests with deposits",
+     "No",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "iPhone and Android app",
+     "No",
+     "No",
+     "Yes"
+    ],
+    [
+     "Loyalty stamps",
+     "No",
+     "No",
+     "Yes"
+    ]
+   ],
+   "highlight_col": 2
+  },
+  {
+   "layout": "team",
+   "title": "The people you'll work with",
+   "people": [
+    {
+     "name": "Jo Park",
+     "role": "Lead designer"
+    },
+    {
+     "name": "Sam Okafor",
+     "role": "Developer"
+    },
+    {
+     "name": "Lena Varga",
+     "role": "Project manager"
+    }
+   ]
+  },
+  {
+   "layout": "closing",
+   "title": "Next step: a 30-minute call",
+   "subtitle": "We'll walk through the packages and answer questions",
+   "contact": [
+    "jo@fieldnote.example",
+    "fieldnote.example"
+   ]
+  }
+ ]
+}

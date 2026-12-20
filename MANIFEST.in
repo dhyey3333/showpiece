@@ -1,0 +1,5 @@
+graft tests
+graft dev
+prune dev/out
+global-exclude *.py[cod]
+global-exclude __pycache__
