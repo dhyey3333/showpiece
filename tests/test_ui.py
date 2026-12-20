@@ -100,6 +100,14 @@ def test_a_chart_drops_x_labels_to_fit_but_always_keeps_the_last():
     assert ">£0</text>" in desk and ">£60k</text>" in desk     # zero drops its unit
 
 
+def test_a_chart_of_values_under_one_labels_its_steps_with_their_decimals():
+    c = U.UCtx(Theme(), UI, {}, {}, S.colors(Theme()), S.fonts(Theme()))
+    ch = {"kind": "column", "categories": ["Apr", "May", "Jun"], "series": [{"name": "MWh", "values": [0.31, 0.52, 0.4]}]}
+    svg = U.chart_svg(c, ch, 700, 260)
+    labels = re.findall(r'text-anchor="end"[^>]*>([^<]*)</text>', svg)
+    assert labels == ["0", "0.2", "0.4", "0.6"], labels
+
+
 def test_a_chart_says_what_it_can_draw():
     c = U.UCtx(Theme(), UI, {}, {}, S.colors(Theme()), S.fonts(Theme()))
     ch = {"kind": "pie", "categories": ["a", "b"], "series": [{"values": [1, 2]}]}

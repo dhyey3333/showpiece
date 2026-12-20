@@ -34,6 +34,9 @@ HANG = 186.0    # content under a title at the top starts on this line on every 
 GAP = 36.0      # the least room between a title and what follows it
 
 
+HEADINGS = ("display", "title")      # roles whose figures stay on a line with the word they count (keep_groups)
+
+
 class Ctx:
     """Everything a layout needs: the theme, the grid, styles, and helpers that place fitted text."""
 
@@ -91,7 +94,7 @@ class Ctx:
              size: float | None = None, h: float | None = None, valign: str = "top", para_gap: float = 0.0,
              bullets: bool = False, accent: str | None = None, kind: str | None = None,
              weight: int | None = None) -> Text:
-        s = keep_groups(s)
+        s = keep_groups(s, numbers=role in HEADINGS)
         st = self.style(role, color, align, size)
         if weight:                      # set before fitting, so the text is measured at the weight it is drawn in
             st.weight = weight
@@ -148,7 +151,7 @@ class Ctx:
         path, px = self.image(img["src"], what)
         focus = tuple(img.get("focus", focus or (0.5, 0.5)))
         return sl.add(Image(x, y, w, h, name=name, src=path, radius=radius, shape=shape, focus=focus,
-                            alt=img.get("alt", ""), px=px))
+                            subject="focus" in img, alt=img.get("alt", ""), px=px))
 
     # pieces --------------------------------------------------------------------------------------------
     def head(self, sl: Slide, s: dict, n: int, x: float | None = None, w: float | None = None,
@@ -546,7 +549,8 @@ def _cover(s, n, ctx: Ctx, v):
         ink_ = c["on_slab"] if v == "accent" else c["ink"]
         sub = readable(mix(ink_, bg, 0.25), bg) if v == "accent" else c["muted"]
         x, w = ctx.col(1, 12)
-    mast = masthead(ctx, sl, s, n, x, w, sub)
+    # over a full photo the masthead spans the page (the date line on the right margin); the title keeps its columns
+    mast = masthead(ctx, sl, s, n, x, ctx.col(1, 12)[1] if v == "full" else w, sub)
     subt = None
     if s.get("subtitle"):
         subt = ctx.text(sl, "subtitle", s["subtitle"], x, 0, min(w, ctx.col(1, 8)[1]), "lead",
@@ -1262,7 +1266,7 @@ def chart(s, n, total, ctx: Ctx):
                 main = si == hl if hl is not None else one
                 if one:
                     v = se["values"][-1]
-                    txt = chart_fmt(tick_fmt(fmt, [v]), v)
+                    txt = chart_fmt(tick_fmt(fmt, [v], grow=False), v)
                 else:
                     txt = names[si]
                 col = c["accent_text"] if main else readable(colors[si], c["bg"])
@@ -1981,12 +1985,27 @@ def product(s, n, total, ctx: Ctx):
 
 def _product(s, n, total, ctx: Ctx, v, side, aspect):
     """A screenshot in a plain device frame (a dark bezel with the screen inset, nothing drawn on it) beside the
-    title and text. The screen keeps the picture's own shape, so nothing of it is cropped."""
+    title and text. The screen keeps the picture's own shape, so nothing of it is cropped. A wide screen (a desktop
+    app, a site) takes eight of the twelve columns, so its details can be read from the back of the room, when the
+    words fit in the other four; otherwise screen and words share the slide."""
+    if v == "screen" and aspect >= 1.3:
+        try:
+            return _product_at(s, n, total, ctx, v, side, aspect, wide=True)
+        except (FitError, SpecError):
+            pass
+    return _product_at(s, n, total, ctx, v, side, aspect, wide=False)
+
+
+def _product_at(s, n, total, ctx: Ctx, v, side, aspect, wide: bool):
     c = ctx.c
     sl = Slide(bg=c["bg"], layout="product")
     right = side != "left"
-    rx, rw = ctx.col(7, 6) if right else ctx.col(1, 6)
-    tx, tw = ctx.col(1, 5) if right else ctx.col(8, 5)
+    if wide:
+        rx, rw = ctx.col(5, 8) if right else ctx.col(1, 8)
+        tx, tw = ctx.col(1, 4) if right else ctx.col(9, 4)
+    else:
+        rx, rw = ctx.col(7, 6) if right else ctx.col(1, 6)
+        tx, tw = ctx.col(1, 5) if right else ctx.col(8, 5)
     room_h = ctx.bottom - ctx.top
     if v == "phone":
         bez, r_out, r_in = 9.0, 34.0, 26.0
@@ -2117,7 +2136,9 @@ def build_slides(spec: dict, base_dir: Path, cache: Path) -> tuple[list[Slide], 
         best.append(k_ok)
     ctx = Ctx(theme, base_dir, cache, deck)
     ctx.k = min(best, default=1.0)
-    accents = {theme.colors["accent"].upper(), theme.colors["accent_text"].upper()}
+    # what check.static counts as the accent: in mono the accent is the ink itself (emphasis there is by size
+    # and weight), so ink type isn't an accent and there is nothing to count
+    accents = {theme.colors["accent"].upper(), theme.colors["accent_text"].upper()} - {theme.colors["ink"].upper()}
     for i, s in enumerate(specs, 1):
         lay = s.get("layout")
         if lay not in LAYOUTS:

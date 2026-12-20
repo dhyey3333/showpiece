@@ -59,7 +59,8 @@ def test_names_in_a_title_are_whole_words_in_the_order_given():
     assert named_in("Subscriptions overtook café sales", ["Café", "Subscriptions"]) == [1, 0]
     assert named_in("Phones still ring", ["Phone", "Walk-in"]) == [0], "a plural counts"
     assert named_in("Café online doubled", ["Café", "Café online"]) == [1], "not the shorter name inside it"
-    assert named_in("Sales rose in August", ["Aug", "Sep"]) == [], "a whole word, not the start of one"
+    assert named_in("Popular items sold out", ["Pop", "Rock"]) == [], "a whole word, not the start of one"
+    assert named_in("Sales rose in August", ["Aug", "Sep"]) == [0], "but a month is named by its whole name"
 
 
 def test_a_title_naming_one_series_highlights_it(tmp_path):

@@ -65,6 +65,39 @@ def _image_color(im: Image, region) -> str:
         return rgb_hex(p)
 
 
+def focus_point(im: Image) -> tuple[float, float]:
+    """Where the photo's focus lands on the page (pt), after the same cover-crop the renderers use."""
+    pw, ph = im.px if im.px and im.px[0] and im.px[1] else (im.w, im.h)
+    fx, fy = im.focus
+    rb = im.w / im.h
+    if pw / ph > rb:                                    # cropped left/right
+        vis_w = ph * rb
+        left = min(max(fx * pw - vis_w / 2, 0), pw - vis_w)
+        return im.x + (fx * pw - left) * im.w / vis_w, im.y + fy * im.h
+    vis_h = pw / rb
+    top = min(max(fy * ph - vis_h / 2, 0), ph - vis_h)
+    return im.x + fx * im.w, im.y + (fy * ph - top) * im.h / vis_h
+
+
+def covering(sl: Slide) -> list[tuple[str, str]]:
+    """(text or rule, picture) pairs where words or a rule lie over the subject a spec marked with `focus`: words
+    on a face or a line through the runner are legible and still wrong."""
+    out = []
+    for im in (s for s in sl.shapes if isinstance(s, Image) and s.subject):
+        px, py = focus_point(im)
+        r = 0.06 * min(im.w, im.h)                      # the subject is an area round its centre (a person, a face)
+        for t in sl.shapes:
+            if isinstance(t, Text):
+                x0, y0, x1, y1 = inked(t)
+            elif type(t).__name__ == "Line":
+                x0, y0, x1, y1 = t.box
+            else:
+                continue
+            if x0 - r < px < x1 + r and y0 - r < py < y1 + r:
+                out.append((t.name, im.name))
+    return out
+
+
 def _blend(under: str, over: str, alpha: float) -> str:
     u, o = hex_rgb(under), hex_rgb(over)
     return rgb_hex([uu * (1 - alpha) + oo * alpha for uu, oo in zip(u, o)])
@@ -215,6 +248,9 @@ def static(slides: list[Slide], W: float = 960.0, H: float = 540.0, rules: dict 
                 x0, y0, x1, y1 = s.box
                 if x0 < -0.5 or y0 < -0.5 or x1 > W + 0.5 or y1 > H + 0.5:
                     add("FAIL", n, f"'{s.name}' sticks out of the slide")
+        for name, pic in covering(sl):
+            add("WARN", n, f"'{name}' covers the subject of '{pic}' (its focus): move the words (text_at, a "
+                           f"shorter text, fewer details for this size) or choose a photo with room for them")
         for ch in (s for s in sl.shapes if isinstance(s, Chart)):
             if ch.highlight is None and needs_highlight(ch):
                 add("WARN", n, chart_without_highlight(ch, next((t.text for _, t in texts if t.name == "title"), "")))

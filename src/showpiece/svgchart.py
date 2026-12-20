@@ -41,14 +41,17 @@ def tick_label(f: str, v: float) -> str:
     return "0" if abs(v) < 1e-9 else fmt(f, v)
 
 
-def tick_fmt(f: str, ticks: list[float]) -> str:
+def tick_fmt(f: str, ticks: list[float], grow: bool = True) -> str:
     """The value axis's format: the data's, with only as many decimals as the steps need. Data shown to one decimal
-    ($4.9k) still gets an axis of 0, $5k, $10k, while steps of 2.5 keep theirs."""
+    ($4.9k) still gets an axis of 0, $5k, $10k, while steps of 2.5 keep theirs. The steps can also need more decimals
+    than the data's format has: values under 1 shown whole would label every step 0 or 1, so steps of 0.2 get one.
+    grow=False keeps a single value (a line's end label) to the data's decimals."""
     m = re.search(r"\{v:,\.(\d+)f\}", f)
     if not m:
         return f
     d = int(m.group(1))
-    need = next(k for k in range(d + 1) if k == d or all(abs(round(v, k) - v) < 1e-9 for v in ticks))
+    top = max(d, 6) if grow else d
+    need = next(k for k in range(top + 1) if k == top or all(abs(round(v, k) - v) < 1e-9 for v in ticks))
     return f.replace(m.group(0), f"{{v:,.{need}f}}")
 
 
@@ -69,6 +72,18 @@ def nice_ticks(lo: float, hi: float, n: int = 4) -> list[float]:
     return ticks
 
 
+CALENDAR = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+            "november", "december", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+
+def forms(name: str) -> list[str]:
+    """The ways a title can name a category: itself, and for a month or weekday its whole and short names, so
+    "August filled nine beds in ten" names the column "Aug" (and "Sales in Aug" the column "August")."""
+    base = name.rstrip(".")
+    full = next((c for c in CALENDAR if len(base) >= 3 and c.startswith(base)), None)
+    return sorted({name, base, full, full[:3]} if full else {name}, key=len, reverse=True)
+
+
 def named_in(title: str, names: list[str]) -> list[int]:
     """Which of `names` the title names, as whole words (a plural or possessive counts), in the order it names
     them. A name inside a longer name that the title also names doesn't count ("Café" in "Café online")."""
@@ -77,7 +92,8 @@ def named_in(title: str, names: list[str]) -> list[int]:
     for i, nm in enumerate(names):
         nm = (nm or "").strip().lower()
         if nm:
-            m = re.search(r"(?<!\w)" + re.escape(nm) + r"(?:['\u2019]?s|es)?(?!\w)", t)
+            alts = "|".join(re.escape(f) for f in forms(nm))
+            m = re.search(r"(?<!\w)(?:" + alts + r")(?:['\u2019]?s|es)?(?!\w)", t)
             if m:
                 hits.append((m.start(), m.end(), i))
     inside = lambda h: any(o is not h and o[0] <= h[0] and h[1] <= o[1] and o[1] - o[0] > h[1] - h[0]  # noqa: E731

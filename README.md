@@ -5,9 +5,10 @@ Describe the pages in a small JSON spec. Showpiece lays them out on a grid, writ
 matching HTML deck, print-ready posters or responsive app screens, and then checks every page for text that
 overflows, overlaps, is too small or too faint.
 
-![Two slides of a pitch deck, an A3 poster, and a dashboard at desktop and phone width, all made by Showpiece](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/hero.png)
+![Three slides (a photo cover of mountain ridges, a bold-colour number, a black keynote statement), an A3 lecture poster, a landing page and a phone dashboard, all made by Showpiece](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/hero.png)
 
-<sub>Every image on this page is Showpiece's own output, unedited: the worked examples from the Showpiece skill.</sub>
+<sub>Every image on this page is Showpiece's own output, unedited. Photos from Unsplash by Wladislaw Sokolowskij, Brian
+Erickson, Hardial Aujla and Joel & Jasmin Førestbird.</sub>
 
 ## Install
 
@@ -70,17 +71,23 @@ The engine never shrinks text to make it fit: it says how many words to cut.
 
 ## Gallery
 
-A seed deck, ten slides in the `ink` palette:
+Three decks in three looks: an editorial annual review (`newsprint`, `literary`), a photo-led season review
+(`mono`, `editorial`) and a dark seed deck (`ink`):
 
-![Ten slides of a seed deck: cover, problem, process, pilot figures, a 94% hand-off, a comparison, a revenue chart, team, the raise, close](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/deck.png)
+![Three slides from each of three decks: a library annual review in serif type on white, a mountain hut season review with full-bleed photos, and a seed deck on bright blue and near-black](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/deck.png)
 
-An event poster: A3 for print, then the Instagram post and story, each re-composed for its page:
+Charts: the bar or slice the title is about in the accent and the rest one grey; a line labelled at its end:
 
-![The same poster at A3, Instagram post and story size](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/posters.png)
+![Four chart slides: a column chart with one green bar, a red line chart with a note, a white bar on black, and a donut with one green slice](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/charts.png)
 
-Four screens of a booking app, each at 1440 px and 390 px:
+Posters in four looks: a serif lecture listing, a bold-colour number, a trail race photo with its headline in the
+sky, and a condensed headline. Each spec also makes the Instagram post and story, re-composed for the phone:
 
-![A dashboard, a bookings table, a member page and an empty state, at desktop and phone width](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/screens.png)
+![Four A3 posters: a serif lecture listing on white, a big yellow 48 on blue, a runner on a ridge with the headline in the sky, and a condensed headline for a night market on black](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/posters.png)
+
+App and website screens at 1440 px and 390 px: a solar co-op's landing page and dashboard, and a booking app:
+
+![A landing page and a dashboard at desktop width, and two phone screens](https://raw.githubusercontent.com/dhyey3333/showpiece/main/gallery/screens.png)
 
 ## Why it looks designed
 

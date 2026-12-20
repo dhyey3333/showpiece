@@ -104,16 +104,20 @@ GROUP = re.compile(r"\(([^()\n]{1,13})\)")
 
 UNIT = re.compile(r"(\d)[ \t]+(am|pm|a\.m\.|p\.m\.|h|hr|hrs|min|mins|s|ms|km|m|cm|mm|kg|g|mg|ml|l|GB|MB|TB|"
                   r"kWh|kW|W|°C|°F|%)(?![\w])")
+NUMWORD = re.compile(r"(?<![\w.,])(\d[\d,.]*%?)[ \t]+(?=[^\W\d_])")   # "3.1 nights", "600 runners", "92% of"
 
 
-def keep_groups(s: str) -> str:
+def keep_groups(s: str, numbers: bool = False) -> str:
     """Pieces that must not break across lines get no-break spaces. A short bracketed group: "(1 − p)" split as
     "(1 −" / "p)" reads as two broken pieces of a formula (up to three words, 15 characters with the brackets).
-    A number and its unit: "9" at the end of one line and "pm" at the start of the next."""
+    A number and its unit: "9" at the end of one line and "pm" at the start of the next. With `numbers` (a
+    heading), a figure and the word it counts too: "3.1" ending one line and "nights" starting the next reads as
+    a stray number."""
     def join(m):
         inner = m.group(1)
         return f"({inner.replace(' ', NBSP)})" if len(inner.split()) <= 3 else m.group(0)
-    return UNIT.sub(lambda m: f"{m.group(1)}{NBSP}{m.group(2)}", GROUP.sub(join, s))
+    s = UNIT.sub(lambda m: f"{m.group(1)}{NBSP}{m.group(2)}", GROUP.sub(join, s))
+    return NUMWORD.sub(lambda m: m.group(1) + NBSP, s) if numbers else s
 
 
 _APOS = re.compile(r"(?<=[A-Za-z0-9\u00C0-\u024F])'(?=[A-Za-z\u00C0-\u024F])")   # don't, O'Brien, rock'n'roll

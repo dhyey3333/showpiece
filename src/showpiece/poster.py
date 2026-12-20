@@ -185,7 +185,7 @@ def biggest(ctx: PCtx, sl: Slide, name: str, s: str, x: float, w: float, role: s
     No word is left alone on a line: a stranded word is tied to its neighbour, and if that doesn't fit the size
     steps down (up to a fifth) until the lines break evenly."""
     lo = ctx.sizes[role][0] if lo is None else lo
-    src = ties(keep_groups(s))
+    src = ties(keep_groups(s, numbers=True))
     size = float(int(max(hi, lo)))
     first = None                                    # the largest size that fits, should no size break evenly
     while size >= max(lo, first.style.size * 0.8 if first else 0) - 1e-6:
@@ -292,7 +292,7 @@ def stacked(ctx: PCtx, sl: Slide, name: str, s: str, x: float, w: float, role: s
     apart plus however far their letters reach out of their boxes, so no line draws into the next."""
     lo = ctx.sizes[role][0] if lo is None else lo
     ws = weights(ctx)
-    src = ties(keep_groups(s))
+    src = ties(keep_groups(s, numbers=True))
     given = [p.strip() for p in src.split("\n") if p.strip()]
     size = float(int(max(hi, lo)))
     while size >= lo - 1e-6:

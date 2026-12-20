@@ -63,6 +63,7 @@ class Image(Shape):
     radius: float = 0.0
     shape: str = "rect"             # rect | circle
     focus: tuple = (0.5, 0.5)       # the point of the photo kept in view when it is cropped
+    subject: bool = False           # the spec gave the focus: it marks the photo's subject, which no text may cover
     alt: str = ""
     px: tuple = (0, 0)              # the file's pixel size, filled in by the loader
     prep: tuple | None = None       # prepare the file for this box size (pt) instead of its own: a photo shared by

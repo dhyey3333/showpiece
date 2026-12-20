@@ -273,9 +273,12 @@ def card(title: str | None, body: str, aside: str = "", pad: bool = True, sub: s
 
 
 def axis_label(tf: str, t: float) -> str:
-    """A tick label; zero drops its unit ("£0", not "£0k"), as a designer would write it."""
+    """A tick label; zero drops its unit and decimals ("£0", not "£0k" or "0.0"), as a designer would write it."""
     s = tf.format(v=t)
-    return re.sub(r"(?<![\d.,])0(?:\.0+)?\s?(k|K|m|M|bn)$", "0", s) if t == 0 else s
+    if t != 0:
+        return s
+    s = re.sub(r"(?<![\d.,])0\.0+(?!\d)", "0", s)
+    return re.sub(r"(?<![\d.,])0\s?(k|K|m|M|bn)$", "0", s)
 
 
 def chart_svg(c: UCtx, ch: dict, w: float, h: float, fs: float = 12.0) -> str:
