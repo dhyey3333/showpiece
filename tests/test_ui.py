@@ -529,3 +529,17 @@ def test_an_app_page_plays_its_entrance_once_and_settles(tmp_path):
     framed = measure(sc, "desktop", "return {n:d.getAnimations().length,m:d.documentElement.classList.contains("
                                     "'motion')}", tmp_path)
     assert framed == {"n": 0, "m": False}, "the check and the pictures see the page settled"
+
+
+@needs_chrome
+@pytest.mark.parametrize("device", ["desktop", "phone"])
+def test_a_persons_role_sits_under_their_name_outside_a_table(device, tmp_path):
+    sp = spec()
+    inv = next(s for s in sp["ui"]["screens"] if s["layout"] == "detail")
+    inv["people"] = [{"name": "Tomas Berg", "role": "Train manager"}, {"name": "Aiko Mori", "role": "Attendant"}]
+    sc = next(s for s in build(sp) if s.name == inv["name"])
+    got = measure(sc, device, "return [...d.querySelectorAll('.g-detail .who')].map(w=>{const m=w.querySelector('.main')"
+                              ".getBoundingClientRect(),s=w.querySelector('.sub').getBoundingClientRect();"
+                              "return {gap:s.top-m.bottom,left:Math.abs(s.left-m.left)}})", tmp_path)
+    assert len(got) == 2
+    assert all(g["gap"] >= -1 and g["left"] <= 1 for g in got), got

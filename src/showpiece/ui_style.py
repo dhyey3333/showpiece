@@ -277,8 +277,8 @@ border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl tbody tr:hover{background:var(--hover-bg)}
 .tbl .n{text-align:right;white-space:nowrap}
 .tbl .nw{white-space:nowrap}
-.tbl .main{font-weight:var(--w-med)}
-.tbl .sub{display:block;color:var(--muted);font-size:var(--fs-sm)}
+.tbl .main,.who .main{font-weight:var(--w-med)}
+.tbl .sub,.who .sub{display:block;color:var(--muted);font-size:var(--fs-sm)}     /* a role under its name, in a card too */
 .who{display:flex;align-items:center;gap:10px;min-width:0}
 .who>span{min-width:0}
 .mlist{display:none;list-style:none;margin:0;padding:0}
