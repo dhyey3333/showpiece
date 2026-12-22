@@ -320,8 +320,9 @@ def test_a_landing_preview_of_an_app_page_stays_still():
 @pytest.mark.parametrize("change,want", [
     (lambda s: s["story"][0].pop("image"), "story 1 of the landing page needs a title and an image"),
     (lambda s: s["story"].extend([s["story"][0]] * 2), "story takes 1 to 3"),
-    (lambda s: s.update(proof={"note": "x"}), "proof takes stats"),
-    (lambda s: s["proof"].update(stats=[{"value": "1"}]), "proof stats takes 2 to 4"),
+    (lambda s: s.update(proof={"stats": []}), "proof takes stats"),
+    (lambda s: s.update(proof={"note": "x"}), "the landing layout's proof has no field 'note'"),
+    (lambda s: s["proof"].update(stats=[{"value": "1"}] * 5), "proof stats takes 1 to 4"),
     (lambda s: s["proof"].update(quote={"name": "Ana"}), "quote needs its text"),
     (lambda s: s.update(image="nowhere.jpg"), "image not found: nowhere.jpg"),
     (lambda s: s.update(image={"alt": "x"}), "give the photo as a file name or {src, alt, focus}"),
@@ -543,3 +544,115 @@ def test_a_persons_role_sits_under_their_name_outside_a_table(device, tmp_path):
                               "return {gap:s.top-m.bottom,left:Math.abs(s.left-m.left)}})", tmp_path)
     assert len(got) == 2
     assert all(g["gap"] >= -1 and g["left"] <= 1 for g in got), got
+
+
+# --- what the head-to-head builders ran into ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("layout,change,want", [
+    ("pricing", lambda s: s.update(faqs=[]), "the pricing layout has no field 'faqs'; did you mean 'faq'?"),
+    ("landing", lambda s: s.update(testimonial="x"), "the landing layout has no field 'testimonial'; it takes:"),
+    ("pricing", lambda s: s["plans"][0].update(cost="£9"), "the pricing layout's plans 1 has no field 'cost'"),
+    ("detail", lambda s: s.update(activity_tittle="Visits"), "did you mean 'activity_title'?"),
+    ("pricing", lambda s: s.update(billing=["Monthly", "Yearly"], billing_on="Annual"),
+     "billing_on 'Annual' is not one of billing: Monthly, Yearly"),
+    ("pricing", lambda s: (s.pop("billing", None), s["plans"][1].update(yearly="£200")),
+     "plans with a yearly price need billing: two labels"),
+])
+def test_a_field_the_layout_does_not_read_is_a_spec_error_not_words_that_vanish(layout, change, want):
+    sp = one(spec(), layout)
+    change(next(s for s in sp["ui"]["screens"] if s["layout"] == layout))
+    assert any(want in p for p in problems_of(sp)), problems_of(sp)
+
+
+def test_a_phone_list_keeps_each_rows_second_line():
+    t = {"columns": ["Ticket", "Assignee", "Due", "Priority"], "status": 3,
+         "rows": [[{"text": "Printer on fire", "sub": "#8812"}, "Sam Lee", {"text": "12 Dec", "sub": "21 days late"},
+                   "Urgent"]]}
+    sp = one(spec(), "table")
+    next(s for s in sp["ui"]["screens"] if s["layout"] == "table")["table"] = t
+    li = re.search(r'<ul class="mlist">(.*?)</ul>', build(sp)[0].html, re.S).group(1)
+    line = re.search(r"</b><span>(.*?)</span>", li).group(1)
+    assert line == "#8812 · 12\u00a0Dec · 21\u00a0days late", line
+
+
+def test_a_number_keeps_to_the_line_of_its_unit_in_text_but_not_in_code():
+    html = U.document(U.UCtx(Theme(), UI, {}, {}, S.colors(Theme()), S.fonts(Theme())), "t",
+                      '<p>Notes in 52 seconds, £12 a month</p><script>let a=1 b</script><i title="5 s">5 s</i>', "en")
+    assert "52\u00a0seconds" in html and "£12\u00a0a month" in html and "let a=1 b" in html
+    assert 'title="5 s"' in html and ">5\u00a0s<" in html
+
+
+def test_sign_in_fields_written_out_keep_the_forgot_link():
+    sp = one(spec(), "signin")
+    s = next(s for s in sp["ui"]["screens"] if s["layout"] == "signin")
+    s["fields"] = [{"label": "Work email", "type": "email"}, {"label": "Password", "type": "password"}]
+    s["forgot"] = "Forgot your password?"
+    assert "Forgot your password?" in build(sp)[0].html
+    s["forgot"] = ""
+    assert "tl-link" not in build(sp)[0].html
+
+
+def test_pricing_switches_between_monthly_and_yearly_prices_and_answers_questions():
+    sp = one(spec(), "pricing")
+    s = next(s for s in sp["ui"]["screens"] if s["layout"] == "pricing")
+    s.update(billing=["Monthly", "Yearly, two months free"], billing_on="Yearly, two months free",
+             faq=[{"q": "What counts as an email?", "a": "Each recipient."}, {"q": "Can I cancel?", "a": "Any time."}])
+    s["plans"][1]["yearly"] = "£200"
+    html = build(sp)[0].html
+    assert 'class="plans yr"' in html and '<span class="py"><span class="price">£200</span>' in html
+    assert html.count('aria-pressed="true"') == 1 and "Yearly, two months free</button>" in html
+    assert "<dt>Can I cancel?</dt><dd>Any time.</dd>" in html and "classList.toggle('yr'" in html
+
+
+def test_a_landing_page_can_number_its_steps_and_show_its_team():
+    sp = told_landing()
+    s = sp["ui"]["screens"][0]
+    s.update(steps=[{"title": "Record", "text": "Join the call."}, {"title": "Read", "text": "Notes in a minute."}],
+             steps_title="How it works", team_title="Your physios",
+             team=[{"name": "Hannah Cole", "role": "Sports injuries"}, {"name": "Marcus Reid", "role": "Back and neck"}])
+    s["proof"]["stats"] = [{"value": "Same week", "label": "appointments"}]
+    html = build(sp)[0].html
+    assert re.search(r'<section class="howto"><h2>How it works</h2><ol style="--n:2">.*<span class="no" '
+                     r'aria-hidden="true">2</span>', html)
+    assert '<span class="av xl" aria-hidden="true">HC</span><h3>Hannah Cole</h3><p class="role">' in html
+    assert 'class="rv wide"' in html
+    s["team"][0]["image"] = "person-1.jpg"
+    assert any("a photo for everyone or for no one" in p for p in problems_of(sp))
+
+
+@needs_chrome
+def test_on_a_phone_a_landing_preview_shows_the_phone_screen(tmp_path):
+    sc = build(one(spec(), "landing"))[-1]
+    res = measure(sc, "phone", "const f = [...d.querySelectorAll('.shot iframe')].find(x => x.getBoundingClientRect().width > 2);"
+                  "return {w: +f.getAttribute('width'), shown: f.getBoundingClientRect().width}", tmp_path)
+    assert res["w"] == 390 and 200 < res["shown"] < 330, res
+
+
+@needs_chrome
+def test_the_check_catches_a_menu_too_narrow_for_its_value_and_a_settings_menu_fits(tmp_path):
+    sp = one(spec(), "settings")
+    s = next(s for s in sp["ui"]["screens"] if s["layout"] == "settings")
+    s["sections"][0]["rows"].append({"label": "Which meetings to join", "control": "select",
+                                     "value": "Meetings with 3 or more people", "options": ["All meetings",
+                                     "Meetings with 3 or more people"]})
+    sc = build(sp)[0]
+    for device in ("desktop", "phone"):
+        fails = [i["msg"] for i in U.look(CHROME, sc, device, tmp_path, None)["items"] if i["level"] == "FAIL"]
+        assert fails == [], (device, fails)
+    narrow = U.Screen(sc.name, sc.layout, sc.html.replace("</style>", ".set-sel{max-width:140px!important}</style>"),
+                      sc.title, [])
+    fails = [i["msg"] for i in U.look(CHROME, narrow, "desktop", tmp_path, None)["items"] if i["level"] == "FAIL"]
+    assert any(f.startswith('"Meetings with 3') and "doesn't fit its menu" in f for f in fails), fails
+
+
+@needs_chrome
+def test_a_tall_face_in_the_wordmark_is_not_called_cut_short(tmp_path):
+    # Anton's metrics overhang a 1.3 line box: the box "overflows" upwards while every letter shows
+    sp = {"theme": {"palette": "signal", "type": "poster"},
+          "ui": {"site": {"name": "Ridge 50", "links": ["Races"], "cta": "Enter"},
+                 "screens": [{"layout": "landing", "name": "home", "title": "Fifty kilometres of gritstone",
+                              "cta": "Enter the race"}]}}
+    sc = build(sp)[0]
+    for device in U.DEVICES:
+        warns = [i["msg"] for i in U.look(CHROME, sc, device, tmp_path, None)["items"] if "cut short" in i["msg"]]
+        assert warns == [], (device, warns)

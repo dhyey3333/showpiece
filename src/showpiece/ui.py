@@ -9,6 +9,7 @@ labels, fonts that didn't load."""
 from __future__ import annotations
 
 import base64
+import difflib
 import io
 import json
 import math
@@ -272,11 +273,17 @@ def table(c: UCtx, t: dict, what: str = "the table") -> str:
         body.append(f'<tr>{"".join(tds)}</tr>')
     # the phone list: lead column (with avatar if any), a line of the others, the number and status on the right
     num_j = next((j for j in range(len(cols)) if numeric[j]), None)
+    subof = lambda v: str(v.get("sub") or "") if isinstance(v, dict) else ""     # noqa: E731
     lis = []
     for r in rows:
         lead_j = people if people is not None else 0
-        rest = [cell_text(r[j]) for j in range(len(cols)) if j not in (lead_j, status, num_j) and cell_text(r[j])]
-        line = f"<span>{e(' · '.join(rest[:2]))}</span>" if rest else ""     # two more cells at most, in one line
+        # the quiet line: the lead's own second line (a ticket's number), then the other cells, a cell with a second
+        # line of its own first (a due date and "21 days late"), each followed by that line; three parts at most
+        others = [j for j in range(len(cols)) if j not in (lead_j, status, num_j) and cell_text(r[j])]
+        others = [j for j in others if subof(r[j])] + [j for j in others if not subof(r[j])]
+        rest = ([subof(r[lead_j])] if subof(r[lead_j]) else []) + \
+            [x for j in others for x in (cell_text(r[j]), subof(r[j])) if x]
+        line = f"<span>{e(' · '.join(rest[:3]))}</span>" if rest else ""
         av = avatar(c, r[lead_j] if isinstance(r[lead_j], dict) else cell_text(r[lead_j]), "av s") if people is not None else ""
         z = (f'<span class="main">{e(cell_text(r[num_j]))}</span>' if num_j is not None else "") + \
             (badge(r[status]) if status is not None else "")
@@ -747,7 +754,7 @@ def settings(s: dict, c: UCtx) -> str:
             elif kind == "select":
                 opts = r.get("options") or [r.get("value", "")]
                 o = "".join(f'<option{" selected" if x == r.get("value") else ""}>{e(x)}</option>' for x in opts)
-                ctl = (f'<div class="sel" style="width:200px"><select class="inp" aria-labelledby="{rid}">{o}</select>'
+                ctl = (f'<div class="sel set-sel"><select class="inp" aria-labelledby="{rid}">{o}</select>'
                        f'{icon("chevron-down", 16)}</div>')
             elif kind == "button":
                 ctl = button({"label": r.get("value", "Change"), "kind": "danger" if sec.get("danger") else "s"})
@@ -827,8 +834,12 @@ def signin(s: dict, c: UCtx) -> str:
     if s.get("providers"):
         pv = '<div class="prov">' + "".join(button({"label": f"Continue with {p}"}, cls="btn-w")
                                             for p in s["providers"]) + '</div><div class="or">or</div>'
+    forgot = s.get("forgot", "Forgot password?")             # "" or false: no link
     fds = s.get("fields") or [{"label": "Email", "type": "email", "placeholder": "you@company.example"},
-                              {"label": "Password", "type": "password", "link": s.get("forgot", "Forgot password?")}]
+                              {"label": "Password", "type": "password"}]
+    # the password field carries the way back in, whether the fields are the defaults or written out
+    fds = [({**f, "link": forgot} if isinstance(f, dict) and f.get("type") == "password" and "link" not in f and forgot
+            else f) for f in fds]
     form_ = (f'<form onsubmit="return false">{"".join(field_html(f, f"a{i}") for i, f in enumerate(fds))}'
              + (field_html({"label": s["remember"], "type": "check"}, "rm") if s.get("remember") else "")
              + f'<button type="submit" class="btn btn-p btn-w">{e(s.get("submit", "Sign in"))}</button></form>')
@@ -857,29 +868,56 @@ def pricing(s: dict, c: UCtx) -> str:
     need(s, "pricing", "title", "plans")
     plans = items(s, "plans", 2, 4, "the plans")
     hl = s.get("highlight")
+    b = s.get("billing") or []
+    on = s.get("billing_on", 0)
+    if isinstance(on, str):                                  # the label itself, as typed in billing
+        if on not in b:
+            raise SpecError(f"billing_on '{on}' is not one of billing: {', '.join(map(str, b)) or 'none given'}")
+        on = b.index(on)
+    yearly = any(p.get("yearly") for p in plans)
+    if yearly and len(b) != 2:
+        raise SpecError("plans with a yearly price need billing: two labels, the monthly one first "
+                        "(for example [\"Monthly\", \"Yearly\"])")
     cards = []
     for i, p in enumerate(plans):
         rec = i == hl
         feats = "".join(f'<li>{icon("check", 16)}<span>{e(x)}</span></li>' for x in p.get("features") or [])
         tag = f'<span class="rec">{e(s["badge"])}</span>' if (rec and s.get("badge")) else ""
         cta = button({"label": p.get("cta", "Choose " + p.get("name", "")), "primary": rec}, cls="btn-w")
+        price = (f'<span class="price">{e(p.get("price", ""))}</span>'
+                 f'<span class="per">{e(p.get("period", ""))}</span>')
+        if yearly:                       # both prices are there; the switch shows one (no motion: a price is data)
+            y = p.get("yearly") or p.get("price", "")
+            y, yp = (y.get("price", ""), y.get("period")) if isinstance(y, dict) else (y, None)
+            yp = yp or p.get("yearly_period") or (p.get("period") if not p.get("yearly") else "per year")
+            price = (f'<span class="pm">{price}</span><span class="py"><span class="price">{e(y)}</span>'
+                     f'<span class="per">{e(yp or "")}</span></span>')
         cards.append(f'<section class="plan{" rec" if rec else ""}"><div class="plan-h"><div class="nm">'
                      f'<h2>{e(p.get("name", ""))}</h2>{tag}</div>{opt(p, "text", "p", "pt")}</div>'
-                     f'<div class="pr"><span class="price">{e(p.get("price", ""))}</span>'
-                     f'<span class="per">{e(p.get("period", ""))}</span></div>'
+                     f'<div class="pr">{price}</div>'
                      f'<div class="pcta">{cta}</div><ul class="feat">{feats}</ul></section>')
     seg = ""
-    if s.get("billing"):
-        b = s["billing"]
+    if b:
         seg = ('<div class="seg" role="group" aria-label="Billing">' + "".join(
-            f'<button type="button" aria-pressed="{"true" if i == s.get("billing_on", 0) else "false"}">{e(x)}</button>'
+            f'<button type="button" aria-pressed="{"true" if i == on else "false"}">{e(x)}</button>'
             for i, x in enumerate(b)) + '</div>')
     kick = f'<p class="kick">{e(s["kicker"])}</p>' if s.get("kicker") else ""
     head = (f'<header class="phead"><div>{kick}<h1 class="disp">{e(s["title"])}</h1>'
             f'{opt(s, "subtitle", "p", "lead")}</div>{seg}</header>')
     note = f'<p class="mnote">{e(s["note"])}</p>' if s.get("note") else ""
-    return (f'<div class="site">{site_nav(c)}<main id="main">{head}<div class="plans" style="--n:{len(plans)}">'
-            f'{"".join(cards)}</div>{note}</main>{site_foot(c)}</div>')
+    faq = ""
+    if s.get("faq"):
+        qs = items(s, "faq", 2, 8, "the pricing page's questions")
+        for i, x in enumerate(qs):
+            if not isinstance(x, dict) or not x.get("q") or not x.get("a"):
+                raise SpecError(f"question {i + 1} of the pricing page needs q (the question) and a (the answer)")
+        faq = (f'<section class="faq"><h2>{e(s.get("faq_title", "Questions"))}</h2><dl>'
+               + "".join(f'<div><dt>{e(x["q"])}</dt><dd>{e(x["a"])}</dd></div>' for x in qs) + "</dl></section>")
+    script = ("<script>{const p=document.querySelector('.plans'),bs=document.querySelectorAll('.phead .seg button');"
+              "bs.forEach((x,i)=>x.addEventListener('click',()=>{bs.forEach((y,j)=>y.setAttribute('aria-pressed',"
+              "String(i===j)));p.classList.toggle('yr',i===1)}))}</script>") if yearly else ""
+    return (f'<div class="site">{site_nav(c)}<main id="main">{head}<div class="plans{" yr" if yearly and on == 1 else ""}"'
+            f' style="--n:{len(plans)}">{"".join(cards)}</div>{note}{faq}</main>{site_foot(c)}</div>{script}')
 
 
 def landing(s: dict, c: UCtx) -> str:
@@ -915,8 +953,12 @@ def landing(s: dict, c: UCtx) -> str:
             raise SpecError(f"the landing page's preview '{pv}' is not a screen built before it; list it earlier "
                             f"in ui.screens (screens: {', '.join(c.others) or 'none'})")
         src = e(c.others[pv].replace(f"<script>{REVEAL}</script>", ""))    # the preview stays still
-        shot = (f'<div class="shot rv" style="--d:4" aria-hidden="true"><div class="frame"><div class="view"><iframe title="" '
-                f'tabindex="-1" width="1440" height="900" srcdoc="{src}"></iframe></div></div></div>')
+        # the desktop screen in a wide frame; on a phone, the same screen as the phone shows it, in a narrow one
+        shot = (f'<div class="shot rv" style="--d:4" aria-hidden="true">'
+                f'<div class="frame d"><div class="view"><iframe title="" tabindex="-1" width="1440" height="900" '
+                f'srcdoc="{src}"></iframe></div></div>'
+                f'<div class="frame m"><div class="view"><iframe title="" tabindex="-1" width="390" height="844" '
+                f'srcdoc="{src}"></iframe></div></div></div>')
     feats = ""
     if s.get("features"):
         fs = items(s, "features", 2, 4, "the landing page's features")
@@ -924,6 +966,38 @@ def landing(s: dict, c: UCtx) -> str:
                  + "".join(f'<div class="rv" style="--d:{i}">{ico(x.get("icon", "bolt"), 20, "a feature")}'
                            f'<h3>{e(x.get("title", ""))}</h3><p>{e(x.get("text", ""))}</p></div>' for i, x in enumerate(fs))
                  + "</section>")
+    steps = ""
+    if s.get("steps"):
+        sts = items(s, "steps", 2, 5, "the landing page's steps")
+        for i, x in enumerate(sts):
+            if not isinstance(x, dict) or not x.get("title"):
+                raise SpecError(f"step {i + 1} of the landing page needs a title")
+        h = f'<h2>{e(s["steps_title"])}</h2>' if s.get("steps_title") else ""
+        steps = (f'<section class="howto">{h}<ol style="--n:{len(sts)}">'
+                 + "".join(f'<li class="rv" style="--d:{i}"><span class="no" aria-hidden="true">{i + 1}</span><div>'
+                           f'<h3>{e(x["title"])}</h3>{opt(x, "text")}</div></li>' for i, x in enumerate(sts))
+                 + "</ol></section>")
+    team = ""
+    if s.get("team"):
+        tm = items(s, "team", 2, 8, "the landing page's team")
+        for i, x in enumerate(tm):
+            if not isinstance(x, dict) or not x.get("name"):
+                raise SpecError(f"person {i + 1} in the landing page's team needs a name")
+        pics = [bool(x.get("image")) for x in tm]
+        if any(pics) and not all(pics):
+            raise SpecError("the landing page's team takes a photo for everyone or for no one (a mix looks like "
+                            "someone is missing)")
+        h = f'<h2>{e(s["team_title"])}</h2>' if s.get("team_title") else ""
+
+        def person(i, x):
+            face = (c.photo({"src": x["image"], "alt": "", "focus": [0.5, 0.3]} if isinstance(x["image"], str)
+                            else x["image"],
+                            f"the team's photo of {x['name']}", 800) if pics[0]
+                    else f'<span class="av xl" aria-hidden="true">{e(initials(x["name"]))}</span>')
+            return (f'<li class="rv" style="--d:{i}">{face}<h3>{e(x["name"])}</h3>{opt(x, "role", "p", "role")}'
+                    f'{opt(x, "text", "p", "bio")}</li>')
+        team = (f'<section class="team{" pics" if pics[0] else ""}">{h}<ul style="--n:{min(len(tm), 4)}">'
+                + "".join(person(i, x) for i, x in enumerate(tm)) + "</ul></section>")
     story = ""
     if s.get("story"):
         rows = items(s, "story", 1, 3, "the landing page's story")
@@ -938,13 +1012,15 @@ def landing(s: dict, c: UCtx) -> str:
     if s.get("proof"):
         pr = s["proof"]
         if not isinstance(pr, dict) or not (pr.get("stats") or pr.get("quote")):
-            raise SpecError("the landing page's proof takes stats (2-4 of {value, label}), a quote "
+            raise SpecError("the landing page's proof takes stats (1-4 of {value, label}), a quote "
                             "{text, name, role, image}, or both")
         figs = ""
         if pr.get("stats"):
-            st = items(pr, "stats", 2, 4, "the landing page's proof stats")
+            st = items(pr, "stats", 1, 4, "the landing page's proof stats")
+            # a figure in words ("Same week") takes a row of its own on a phone instead of squeezing its neighbour
             figs = (f'<div class="figs" style="--n:{len(st)}">' + "".join(
-                f'<div class="rv" style="--d:{i}"><p class="v">{e(x.get("value", ""))}</p>{opt(x, "label", "p", "l")}</div>'
+                f'<div class="rv{" wide" if len(str(x.get("value", ""))) > 7 else ""}" style="--d:{i}">'
+                f'<p class="v">{e(x.get("value", ""))}</p>{opt(x, "label", "p", "l")}</div>'
                 for i, x in enumerate(st)) + "</div>")
         say = ""
         if pr.get("quote"):
@@ -971,7 +1047,7 @@ def landing(s: dict, c: UCtx) -> str:
               "const w=+f.getAttribute('width'),h=+f.getAttribute('height');f.style.width=w+'px';f.style.height=h+'px';"
               "const fit=()=>f.style.transform=`scale(${v.clientWidth/w})`;new ResizeObserver(fit).observe(v);fit()}"
               "</script>") if pv else ""
-    return (f'<div class="site">{site_nav(c)}<main id="main">{hero}{shot}{feats}{story}{proof}{close}</main>'
+    return (f'<div class="site">{site_nav(c)}<main id="main">{hero}{shot}{feats}{steps}{story}{team}{proof}{close}</main>'
             f'{site_foot(c)}</div>{script}')
 
 
@@ -985,25 +1061,80 @@ FIELDS = {
                  "default the last), format}, list {title, "
                  "items: {label, value, share}}, table {title, columns, rows, link}",
     "table": "title*, table* {columns, rows, status, people}, count, tabs, tab, search, filter, pagination, actions",
-    "detail": "title*, back, status, subtitle, actions, fields [{label, value}], items {columns, rows, totals}, "
-              "activity [{text, time}], people [{name, role, image}]",
+    "detail": "title*, back, status, subtitle, actions, fields [{label, value}], fields_title, items {title, columns, "
+              "rows, totals}, activity [{text, time}], activity_title (default Activity), people [{name, role, image}], "
+              "people_title (default People)",
     "form": "title*, sections* [{title, text, fields [{label*, type: text | email | password | number | select | "
             "textarea | toggle | choice | check, value, placeholder, options, hint, error, half}]}], submit, cancel",
     "settings": "title*, sections* [{title, text, danger, rows [{label, text, control: toggle | select | button | "
-                "text, value, options}]}], tabs, tab",
+                "text, value, options}]}], tabs, tab, actions (Save changes, top right)",
     "empty": "title*, heading*, text (one line on why), cta (the one button), cta2 (a second way in, as a link), "
              "icon, columns (2-8: the table's headings, shown empty), ideas (1-3 of {icon, title, text}, a quiet "
              "list), ideas_title",
     "onboarding": "title*, steps* (2-7 of {title, text, done, action}), subtitle, progress_note",
-    "signin": "title*, subtitle, providers, fields, submit, forgot, remember, footer, footer_link, "
+    "signin": "title*, subtitle, providers, fields, submit, forgot (the password field's link; \"\" for none), "
+              "remember, footer, footer_link, "
               "panel {title, text} (a plain field beside the form; without it, one calm column)",
-    "pricing": "title*, plans* (2-4 of {name, price, period, text, features, cta}), highlight (the recommended "
-               "plan's index), badge (its one word or two), kicker, subtitle, billing, billing_on, note",
+    "pricing": "title*, plans* (2-4 of {name, price, period, yearly, yearly_period, text, features, cta}), highlight "
+               "(the recommended plan's index), badge (its one word or two), kicker, subtitle, billing (two labels; "
+               "with yearly prices the switch works), billing_on (a label or its index), note, faq (2-8 of {q, a}), "
+               "faq_title",
     "landing": "title*, kicker, subtitle, cta, cta2, note, image (a photo beside the headline), preview (an earlier "
-               "screen's name), features (2-4 of {icon, title, text}), story (1-3 of {title*, image*, text, kicker}: "
-               "a photo beside a short paragraph), proof {stats (2-4 of {value, label}), quote {text, name, role, "
-               "image}}, close {title, text, cta, cta2}",
+               "screen's name), features (2-4 of {icon, title, text}), steps (2-5 of {title*, text}: numbered), "
+               "steps_title, story (1-3 of {title*, image*, text, kicker}: a photo beside a short paragraph), team (2-8 "
+               "of {name*, role, image, text}: photos for all or none), team_title, proof {stats (1-4 of {value, "
+               "label}), quote {text, name, role, image}}, close {title, text, cta, cta2}",
 }
+# Every field each layout reads, so a misspelt or invented one is a spec error, not words that silently vanish.
+# Nested objects are checked too where a typo is likely: a plan, the proof, the close, the sign-in panel.
+_HEAD = {"layout", "name", "nav", "title", "subtitle", "back", "actions"}
+KNOWN = {
+    "dashboard": _HEAD | {"stats", "chart", "list", "table"},
+    "table": _HEAD | {"table", "count", "tabs", "tab", "search", "filter", "pagination"},
+    "detail": _HEAD | {"status", "fields", "fields_title", "items", "activity", "activity_title", "people",
+                       "people_title"},
+    "form": _HEAD | {"sections", "submit", "cancel"},
+    "settings": _HEAD | {"sections", "tabs", "tab"},
+    "empty": _HEAD | {"heading", "text", "cta", "cta2", "icon", "columns", "ideas", "ideas_title"},
+    "onboarding": _HEAD | {"steps", "progress_note"},
+    "signin": {"layout", "name", "title", "subtitle", "providers", "fields", "submit", "forgot", "remember",
+               "footer", "footer_link", "panel"},
+    "pricing": {"layout", "name", "title", "plans", "highlight", "badge", "kicker", "subtitle", "billing",
+                "billing_on", "note", "faq", "faq_title"},
+    "landing": {"layout", "name", "title", "kicker", "subtitle", "cta", "cta2", "note", "image", "preview",
+                "features", "steps", "steps_title", "story", "team", "team_title", "proof", "close"},
+}
+KNOWN_IN = {
+    ("pricing", "plans"): {"name", "price", "period", "yearly", "yearly_period", "text", "features", "cta"},
+    ("pricing", "faq"): {"q", "a"},
+    ("landing", "proof"): {"stats", "quote"},
+    ("landing", "close"): {"title", "text", "cta", "cta2"},
+    ("landing", "steps"): {"title", "text"},
+    ("landing", "team"): {"name", "role", "image", "text"},
+    ("signin", "panel"): {"title", "text"},
+}
+
+
+def _unknown(got, allowed: set, where: str):
+    bad = [k for k in got if k not in allowed]
+    if bad:
+        k = bad[0]
+        near = difflib.get_close_matches(k, sorted(allowed), 1, 0.6)
+        hint = f"; did you mean '{near[0]}'?" if near else f"; it takes: {', '.join(sorted(allowed - {'layout'}))}"
+        raise SpecError(f"{where} has no field '{k}'{hint}")
+
+
+def known_fields(s: dict, lay: str):
+    _unknown(s, KNOWN[lay], f"the {lay} layout")
+    for (l_, key), allowed in KNOWN_IN.items():
+        if l_ != lay or key not in s:
+            continue
+        v = s[key]
+        for i, x in enumerate(v if isinstance(v, list) else [v]):
+            if isinstance(x, dict):
+                _unknown(x, allowed, f"the {lay} layout's {key}" + (f" {i + 1}" if isinstance(v, list) else ""))
+
+
 APP_FIELDS = ("ui.app: name*, nav* (2-9 of a label or {label, icon, count}), nav_bottom, user {name, email, image}, "
               f"search, mark ({' | '.join(MARKS)} | none; default one from the name), logo (a picture instead); "
               "ui.site (for signin, pricing, landing): links, signin, cta, footer, footer_links")
@@ -1031,8 +1162,22 @@ class Screen:
     faces: list
 
 
+_TEXT = re.compile(r">([^<]+)<")
+_UNIT = re.compile(r"(?<=\d) (?=[^\W\d_])")
+_SCRIPT = re.compile(r"(<script\b.*?</script>)", re.S)
+
+
+def keep_units(body: str) -> str:
+    """A number stays on the line of the word after it ("52 seconds", "£12 a month", "18 Dec"): a no-break space
+    in the text a reader sees, never in a script or an attribute."""
+    parts = _SCRIPT.split(body)
+    return "".join(p if i % 2 else _TEXT.sub(lambda m: ">" + _UNIT.sub("\u00a0", m.group(1)) + "<", p)
+                   for i, p in enumerate(parts))
+
+
 def document(c: UCtx, title: str, body: str, lang: str) -> str:
     f = c.f
+    body = keep_units(body)
     return (f'<!doctype html><html lang="{e(lang)}"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<title>{e(title)}</title><meta name="theme-color" content="{c.k["bg"]}">'
@@ -1091,6 +1236,7 @@ def build_screens(spec: dict, base_dir: Path) -> tuple[list[Screen], Theme | Non
             continue
         c.screen = s
         try:
+            known_fields(s, lay)
             body = SCREENS[lay](s, c)
         except Upstream:
             c.failed.add(name)
@@ -1163,7 +1309,8 @@ QA = r"""
     for (let a = el, k = 0; a && k < 4; a = a.parentElement, k++) {
       const s = w.getComputedStyle(a);
       if ((s.overflowX !== 'visible' || s.overflowY !== 'visible') && (a.scrollWidth > a.clientWidth + 1 || (s.overflowY !== 'visible' && s.overflowY !== 'auto' && a.scrollHeight > a.clientHeight + 1))) {
-        if (s.textOverflow === 'ellipsis' && a === el) add('WARN', `"${what}" is cut short with … at this width`);
+        // one line with an ellipsis is cut short only sideways: a tall face's metrics can overhang its line box
+        if (s.textOverflow === 'ellipsis' && a === el) { if (a.scrollWidth > a.clientWidth + 1) add('WARN', `"${what}" is cut short with … at this width`) }
         else if (s.overflowX !== 'auto' && s.overflowX !== 'scroll') add('FAIL', `"${what}" is cut off by its box`);
         break } }
     const range = d.createRange(); range.selectNodeContents(n);
@@ -1179,6 +1326,15 @@ QA = r"""
     if (!shown(el) || el.closest('p') || el.type === 'checkbox') continue;
     const r = el.getBoundingClientRect();
     if (r.height < 44 - 0.5 || r.width < 44 - 0.5) add('FAIL', `"${say(el)}" is ${Math.round(r.width)}x${Math.round(r.height)}px: a phone target needs 44x44`) }
+  // a select or a field shows its value in a box of its own: the walk above never sees that text, so measure it
+  const pen = d.createElement('canvas').getContext('2d');
+  for (const el of d.querySelectorAll('select,input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=search])')) {
+    if (!shown(el)) continue;
+    const t = el.tagName === 'SELECT' ? (el.options[el.selectedIndex] || {}).text || '' : el.value;
+    if (!t) continue;
+    const cs = w.getComputedStyle(el); pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (pen.measureText(t).width > room + 1) add('FAIL', `"${t.length > 40 ? t.slice(0, 38) + '…' : t}" doesn't fit its ${el.tagName === 'SELECT' ? 'menu' : 'field'}: the end is cut off`) }
   for (const img of d.querySelectorAll('img')) if (!img.hasAttribute('alt')) add('FAIL', 'a picture has no alt text');
   for (const el of d.querySelectorAll('input:not([type=hidden]),select,textarea')) {
     const ok = el.labels && el.labels.length || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby');
