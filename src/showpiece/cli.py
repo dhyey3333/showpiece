@@ -320,7 +320,22 @@ exit codes: 0 PASS, 1 the check found a FAIL, 2 a wrong command line, 3 the spec
 4 doctor found a problem"""
 
 
+def utf8_output() -> None:
+    """Print any script. Windows prints to a pipe or a file (an agent reading the build) in its ANSI code page, which
+    has no Devanagari, no Japanese and no arrows, so a finding that quoted such text crashed the build. Pipes and
+    files get UTF-8; a console keeps its own encoding (Windows' takes any character), and nothing ever raises."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if stream.isatty():
+                stream.reconfigure(errors="replace")
+            else:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, OSError, ValueError):
+            pass
+
+
 def main(argv=None) -> int:
+    utf8_output()
     ap = argparse.ArgumentParser(prog="showpiece", description="Designed decks, posters and app screens from a JSON "
                                  "spec, checked in a real browser.", epilog=EXAMPLES,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)

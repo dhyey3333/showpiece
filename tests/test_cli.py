@@ -51,6 +51,22 @@ def test_python_dash_m_showpiece_runs_the_cli():
     assert r.returncode == 2 and "usage: showpiece" in r.stderr
 
 
+def test_a_finding_in_any_script_prints_through_a_pipe_on_windows(tmp_path):
+    """Windows prints to a pipe (an agent reading the build) in its ANSI code page, cp1252 here: no Devanagari, no
+    Japanese, no arrows. A spec problem quoting such text crashed the printing with a traceback and exit 1."""
+    spec = {"name": "t", "ui": {"site": {"name": "T"}, "screens": [
+        {"layout": "pricing", "title": "दाम", "plans": [{"name": "A", "price": "₹1"}, {"name": "B", "price": "₹2"}],
+         "billing": ["Monthly", "Yearly"], "billing_on": "毎月 → हर महीने"}]}}
+    f = tmp_path / "t.json"
+    f.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONIOENCODING": "cp1252"}
+    r = subprocess.run([sys.executable, "-m", "showpiece", "build", str(f), "--no-browser"], capture_output=True,
+                       env=env, cwd=tmp_path, timeout=60)
+    out, err = r.stdout.decode("utf-8"), r.stderr.decode("utf-8", "replace")
+    assert "Traceback" not in err, err
+    assert r.returncode == cli.SPEC_PROBLEM and "'毎月 → हर महीने' is not one of billing" in out, out
+
+
 needs_chrome = pytest.mark.skipif(__import__("showpiece.check").check.find_chrome() is None,
                                   reason="needs Chrome, Edge or Chromium")
 
