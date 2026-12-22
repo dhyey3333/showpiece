@@ -920,6 +920,23 @@ def pricing(s: dict, c: UCtx) -> str:
             f' style="--n:{len(plans)}">{"".join(cards)}</div>{note}{faq}</main>{site_foot(c)}</div>{script}')
 
 
+def photo_card(s: dict) -> str:
+    """A small card on the hero photo saying the one fact to act on (a trip, its days, its price). It sits in the
+    lower corner away from the photo's subject (its focus), or the upper one when the subject is low; on a phone
+    it sits under the photo, joined to it, so it covers nothing. Closes the photo's figure."""
+    card, img = s["card"], s["image"]
+    if not isinstance(card, dict) or not card.get("text"):
+        raise SpecError("the landing page's card: give {text} (and a label), such as {\"label\": \"Glacier "
+                        "Circuit, 5 days\", \"text\": \"From €1,290 with huts, meals and the guide\"}")
+    if len(str(card["text"])) > 90 or len(str(card.get("label") or "")) > 40:
+        raise SpecError("the landing page's card covers part of the photo: keep its text to 90 characters and its "
+                        "label to 40")
+    fx, fy = (img.get("focus") or (0.5, 0.5)) if isinstance(img, dict) else (0.5, 0.5)
+    at = ("l" if fx >= 0.5 else "r") + (" t" if fy > 0.7 else "")
+    lbl = f'<p class="lbl">{e(card["label"])}</p>' if card.get("label") else ""
+    return f'<div class="pcard {at} rv" style="--d:4">{lbl}<p>{e(card["text"])}</p></div></figure>'
+
+
 def landing(s: dict, c: UCtx) -> str:
     """A stacked hero, the product itself in a plain frame (a hairline, a radius, a soft shadow: no browser dots or
     phone bezel; on a phone the desktop screen runs off the right edge), features under hairlines with plain icons,
@@ -939,8 +956,13 @@ def landing(s: dict, c: UCtx) -> str:
     cta = cta.replace('class="cta"', f'class="cta{rv(3)}"', 1)
     note = note.replace('class="note"', f'class="note{rv(4)}"')
     copy = f'{kick}<h1 class="disp{rv(1)}">{e(s["title"])}</h1>{sub}{cta}{note}'
+    card = s.get("card")
+    if card is not None and not s.get("image"):
+        raise SpecError("the landing page's card sits on its photo: give image too")
     if s.get("image"):
         pic = c.photo(s["image"], "the landing page's image").replace('class="pic"', f'class="pic{rv(2)}"')
+        if card is not None:
+            pic = pic.replace('class="pic', 'class="pic has-card', 1).replace("</figure>", photo_card(s), 1)
         hero = f'<section class="hero has-pic"><div class="copy">{copy}</div>{pic}</section>'
     else:
         hero = f'<section class="hero">{copy}</section>'
@@ -1079,8 +1101,8 @@ FIELDS = {
                "(the recommended plan's index), badge (its one word or two), kicker, subtitle, billing (two labels; "
                "with yearly prices the switch works), billing_on (a label or its index), note, faq (2-8 of {q, a}), "
                "faq_title",
-    "landing": "title*, kicker, subtitle, cta, cta2, note, image (a photo beside the headline), preview (an earlier "
-               "screen's name), features (2-4 of {icon, title, text}), steps (2-5 of {title*, text}: numbered), "
+    "landing": "title*, kicker, subtitle, cta, cta2, note, image (a photo beside the headline), card {label, text*} "
+               "(on the photo: the one fact to act on), preview (an earlier screen's name), features (2-4 of {icon, title, text}), steps (2-5 of {title*, text}: numbered), "
                "steps_title, story (1-3 of {title*, image*, text, kicker}: a photo beside a short paragraph), team (2-8 "
                "of {name*, role, image, text}: photos for all or none), team_title, proof {stats (1-4 of {value, "
                "label}), quote {text, name, role, image}}, close {title, text, cta, cta2}",
@@ -1101,7 +1123,7 @@ KNOWN = {
                "footer", "footer_link", "panel"},
     "pricing": {"layout", "name", "title", "plans", "highlight", "badge", "kicker", "subtitle", "billing",
                 "billing_on", "note", "faq", "faq_title"},
-    "landing": {"layout", "name", "title", "kicker", "subtitle", "cta", "cta2", "note", "image", "preview",
+    "landing": {"layout", "name", "title", "kicker", "subtitle", "cta", "cta2", "note", "image", "card", "preview",
                 "features", "steps", "steps_title", "story", "team", "team_title", "proof", "close"},
 }
 KNOWN_IN = {
@@ -1111,6 +1133,7 @@ KNOWN_IN = {
     ("landing", "close"): {"title", "text", "cta", "cta2"},
     ("landing", "steps"): {"title", "text"},
     ("landing", "team"): {"name", "role", "image", "text"},
+    ("landing", "card"): {"label", "text"},
     ("signin", "panel"): {"title", "text"},
 }
 

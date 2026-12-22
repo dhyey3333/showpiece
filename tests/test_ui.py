@@ -628,6 +628,49 @@ def test_on_a_phone_a_landing_preview_shows_the_phone_screen(tmp_path):
     assert res["w"] == 390 and 200 < res["shown"] < 330, res
 
 
+def test_a_landing_photo_can_carry_a_card_away_from_its_subject():
+    sp = told_landing()
+    s = sp["ui"]["screens"][0]
+    s["card"] = {"label": "Glacier Circuit, 5 days", "text": "From €1,290 with huts, dinners and the guide"}
+    html = build(sp)[0].html
+    assert re.search(r'<figure class="pic has-card rv" style="--d:2"><img [^>]*><div class="pcard r rv" '
+                     r'style="--d:4"><p class="lbl">Glacier Circuit, 5\u00a0days</p><p>From €1,290\u00a0with huts, '
+                     r'dinners and the guide</p></div></figure>', html), "the subject is on the left: the card right"
+    s["image"]["focus"] = [0.7, 0.8]
+    assert 'class="pcard l t rv"' in build(sp)[0].html, "subject low on the right: the card upper left"
+    s["card"] = {"text": "From €1,290"}
+    assert '<div class="pcard l t rv" style="--d:4"><p>From €1,290</p></div>' in build(sp)[0].html
+    for card, msg in (({"label": "x"}, "give \\{text\\}"), ("From €1,290", "give \\{text\\}"),
+                      ({"text": "x" * 91}, "90 characters"), ({"text": "x", "price": "€1"}, "card has no field 'price'")):
+        s["card"] = card
+        got = problems_of(sp)
+        assert len(got) == 1 and re.search(msg, got[0]), (card, got)
+    s["card"] = {"text": "x"}
+    del s["image"]
+    got = problems_of(sp)
+    assert len(got) == 1 and "sits on its photo: give image" in got[0], got
+
+
+@needs_chrome
+def test_a_landing_card_sits_on_the_photo_and_under_it_on_a_phone(tmp_path):
+    sp = told_landing()
+    sp["ui"]["screens"][0]["card"] = {"label": "Glacier Circuit, 5 days",
+                                      "text": "From €1,290 with huts, dinners, breakfasts and the guide"}
+    sc = build(sp)[0]
+    js = ("const p = d.querySelector('.hero .pic').getBoundingClientRect(), i = d.querySelector('.hero .pic img')"
+          ".getBoundingClientRect(), c = d.querySelector('.pcard').getBoundingClientRect();"
+          "return {pl: p.left, pr: p.right, pb: p.bottom, it: i.top, ib: i.bottom, cl: c.left, cr: c.right, "
+          "ct: c.top, cb: c.bottom}")
+    r = measure(sc, "desktop", js, tmp_path)
+    assert r["it"] < r["ct"] < r["cb"] <= r["ib"] - 16 and r["cr"] <= r["pr"] - 16, ("on the photo", r)
+    assert abs(r["cr"] - (r["pr"] - 20)) < 1.5 and r["cl"] > r["pl"] + 100, ("held to the right, off the subject", r)
+    r = measure(sc, "phone", js, tmp_path)
+    assert r["ct"] >= r["ib"] - 0.5 and abs(r["cb"] - r["pb"]) < 2, ("under the photo, in its frame", r)
+    for device in U.DEVICES:
+        items = U.look(CHROME, sc, device, tmp_path, None)["items"]
+        assert [i["msg"] for i in items if i["level"] in ("FAIL", "WARN")] == [], device
+
+
 @needs_chrome
 def test_the_check_catches_a_menu_too_narrow_for_its_value_and_a_settings_menu_fits(tmp_path):
     sp = one(spec(), "settings")

@@ -45,6 +45,15 @@ def test_the_palette_set():
     assert len({p["accent"] for p in PALETTES.values()}) == len(PALETTES), "no two palettes are recolours"
 
 
+@pytest.mark.parametrize("name", [n for n, p in PALETTES.items() if not is_dark(p["bg"])])
+def test_a_light_page_is_a_grey_not_cream_or_beige(name):
+    """S18 dropped stone and sand: the buyer called them coffee colour. Chalk's warmth is a trace (6 of 255
+    between its channels); the stone that read as a cafe menu was about 24."""
+    for role in ("bg", "surface"):
+        rgb = [int(PALETTES[name][role][i:i + 2], 16) for i in (1, 3, 5)]
+        assert max(rgb) - min(rgb) <= 8, f"{name} {role} {PALETTES[name][role]} is tinted, not grey"
+
+
 def test_a_brand_accent_gets_readable_text_on_it():
     for accent in ("#FFD400", "#0A2463", "#00B37E", "#FF5A5F"):
         c = Theme(palette="paper", accent=accent).colors

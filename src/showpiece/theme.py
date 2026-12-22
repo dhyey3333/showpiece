@@ -9,7 +9,8 @@ from .fonts import BODY_TRACK, PAIRINGS, REMOVED_PAIRINGS, tracking
 # bg = page, surface = cards and panels, ink = main text, muted = secondary text, line = hairlines,
 # accent = the one colour, on_accent = text on an accent fill. slab (optional) = the fill of a whole accent slide
 # (accent cover, section, closing) when it is not the accent. Each palette is one system with one accent hue: no
-# second colour, no cream or beige, no pastel. Contrast is checked for every pair by tests/test_theme.py.
+# second colour, no cream or beige, no pastel (chalk's trace of warmth stays a grey). Contrast is checked for
+# every pair by tests/test_theme.py.
 PALETTES = {
     # light
     "paper":     dict(bg="#F3F4F6", surface="#FFFFFF", ink="#111215", muted="#5A5D65", line="#E0E2E6",
@@ -20,6 +21,9 @@ PALETTES = {
                       accent="#0A0A0A", on_accent="#FFFFFF"),
     "ice":       dict(bg="#EDF1F5", surface="#FFFFFF", ink="#0B1220", muted="#4C586A", line="#D5DCE5",
                       accent="#007A3D", on_accent="#FFFFFF"),
+    # chalk: a grey with a trace of warmth, never cream or beige (S33)
+    "chalk":     dict(bg="#EEEDE8", surface="#FAFAF7", ink="#1C1B18", muted="#58564F", line="#DCDAD3",
+                      accent="#1F5C3A", on_accent="#FFFFFF"),
     # dark
     "ink":       dict(bg="#0E0F11", surface="#18191C", ink="#F2F2F0", muted="#9C9EA4", line="#2A2C30",
                       accent="#3D8BFF", on_accent="#0E0F11"),
@@ -43,6 +47,7 @@ USE = {
     "newsprint": "white, black and signal red: editorial, reports, culture, anything that should feel printed",
     "mono": "black and white only, emphasis by size and weight: architecture, law, luxury, type-led work",
     "ice": "cool grey page, near-black, one green: product, data, health, climate",
+    "chalk": "faint warm grey page, near-black, one deep forest green: travel, outdoors, food, places and local services",
     "ink": "near-black with one azure (the accent slide is azure with black type): software, engineering",
     "graphite": "charcoal with acid lime: launches, events, developer tools (keep the lime to one thing a slide)",
     "navy": "deep navy with one orange: finance, consulting, public sector on a screen",

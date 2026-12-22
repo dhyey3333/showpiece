@@ -99,7 +99,7 @@ The engine makes the decisions that make generated slides look generated, so the
   content and varied so no two neighbours look alike. A lone figure is set at keynote size, not 132 pt in a corner.
 - **Type set by size.** One body size across the deck, the largest that fits every slide. Headings tighten as they
   grow and break into balanced lines; a poster headline never strands a word on a line of its own.
-- **Ten palettes with one accent each**, from a newsprint white with signal red to a full cobalt field, and six type
+- **Eleven palettes with one accent each**, from a newsprint white with signal red to a full cobalt field, and six type
   pairings. A brand colour is darkened or lightened wherever text needs the contrast, so even a pale yellow works.
 - **Motion with restraint.** One ease-out curve in PowerPoint and the browser; a figure that repeats grows from one
   slide into the next; headlines rise word by word; an app page's blocks enter once, in reading order, while its
