@@ -1,6 +1,0 @@
-graft tests
-graft dev
-graft gallery
-prune dev/out
-global-exclude *.py[cod]
-global-exclude __pycache__

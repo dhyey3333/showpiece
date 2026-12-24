@@ -1,10 +1,6 @@
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
+node_modules/
+check/
+rescan/
 out/
-dev/out/
-.chrome-*/
-build/
-dist/
-*.egg-info/
+*.log
+.DS_Store
