@@ -38,6 +38,31 @@ test('a sound page with a skip link, a pinned header, a row that rolls, a window
      addEventListener('hashchange', () => { if (location.hash === '#/bookings') $('when').textContent = 'All bookings'; }); document.forms[0].onsubmit = (e) => { e.preventDefault(); $('said').textContent = 'It is on its way.'; };`) }, ['standalone.html']);
   assert.deepEqual(r.found.map((f) => `${f.rule}: ${f.text} ${f.where}`), [], r.text); assert.equal(r.code, 0, r.text); assert.match(r.text, /LOOK at every one/); });
 
+/* words that lie under something: a bar pinned in the same scene, a picture, a bar at the foot of the window that the last line can't get out from under */
+const PRICE = 'Rooms from 140 euros a night, breakfast included';
+test('words hidden behind something else are named, in the window size where it happens', async () => {
+  const r = await scan({ 'standalone.html': PAGE(`<section style="height:300vh;padding:0"><div style="position:sticky;top:0;height:100vh;background:#cde"><h1 style="padding:20px 16px;margin:0">Forty steps</h1>
+      <p style="position:absolute;left:16px;bottom:130px;margin:0;width:260px">${PRICE}</p><div class="bar"><b>Drag through a day</b></div></div></section>
+    <section style="position:relative;height:200px"><p style="margin:0">Fourteen rooms, all with a window</p><img alt="A pier" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='100'%3E%3Crect width='300' height='100' fill='teal'/%3E%3C/svg%3E" style="position:absolute;left:150px;top:20px;width:180px;height:100px"></section>
+    <section><p style="margin:0;line-height:28px">Mooring rings and shackles</p><div style="position:relative;height:40px;margin-top:-8px;background:#abc"></div><p style="margin:40px 0 0;line-height:28px">Buoys and paddles</p><div style="position:relative;height:40px;margin-top:-5px;background:#abc"></div></section>
+    <section><h2>Find us</h2><p>12 Shore Road</p><p style="margin:0">Ring 555 014 2270</p></section><nav style="position:fixed;left:0;right:0;bottom:0;height:70px;background:#123;color:#fff">Book now</nav>`,
+    '.bar{position:absolute;left:16px;right:16px;bottom:80px;height:40px;background:rgb(6 23 31/.86);color:#fff}@media(max-height:700px){.bar{height:75px}}') }, ['standalone.html']);
+  const of = (text) => r.found.filter((f) => f.rule === 'covered' && text.test(f.text));
+  assert.equal(of(/Rooms from 140/).length, 1, r.text); assert.match(of(/Rooms from 140/)[0].text, /Drag through a day/); assert.deepEqual(of(/Rooms from 140/)[0].where, ['on a small phone', 'on a phone on its side']);
+  assert.equal(of(/Fourteen rooms/).length, 1, r.text); assert.equal(of(/Ring 555/).length, 1, r.text); assert.match(of(/Ring 555/)[0].text, /Book now/); assert.equal(of(/Forty steps|Find us|Shore Road/).length, 0, r.text);
+  /* a line whose letters lose their feet, and one where only the tails of p and y are touched */ assert.match(of(/Mooring rings/)[0]?.text || '', /cut off at the foot/, r.text); assert.equal(of(/Buoys/).length, 0, r.text); assert.equal(r.code, 1); });
+
+test('what covers words on purpose, or only in passing, is not named', async () => {
+  const card = (t, i) => `<article class="card" style="top:${i * 14}px;z-index:${i};background:${['#fdd', '#dfd', '#ddf'][i]}"><h3>${t}</h3><p>${t} for two people</p></article>`;
+  const r = await scan({ 'standalone.html': PAGE(`<header style="position:sticky;top:0;z-index:9;background:#fff;padding:12px 16px"><b>Quayside</b></header><section><h1>Boats</h1><p>Open every day of the week.</p></section>
+    <section><div style="position:relative;height:260px">${card('Rowing boat', 0)}${card('Sailing boat', 1)}${card('Motor boat', 2)}</div></section>
+    <section style="position:relative"><p>Words under a veil of mist that hides nothing</p><canvas style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div style="position:absolute;inset:0;background:rgb(255 255 255/.12);pointer-events:none"></div></section>
+    <section style="position:relative;height:190px"><h2 style="font-size:60px;margin:0;line-height:1">HARBOUR</h2><i style="position:absolute;left:120px;top:50px;width:34px;height:120px;background:#c33"></i></section>
+    <section style="position:relative;height:120px"><div style="position:absolute;inset:16px"><p>The second answer, not on yet</p></div><div class="top" style="position:absolute;inset:0;background:#eee"><p>The first answer</p></div></section>
+    <section style="margin-bottom:900px"><p>Ropes, fenders and a pump</p></section><section><p>12 Shore Road</p></section>
+    <div style="position:fixed;left:0;right:0;bottom:0;background:#123;color:#fff;padding:16px">We count visits. <button id="ok">Accept</button></div>`, '.card{position:absolute;left:0;width:240px;height:200px;padding:10px;box-sizing:border-box}', "document.getElementById('ok').onclick = (e) => e.target.parentElement.remove();") }, ['standalone.html']);
+  assert.deepEqual(r.found.map((f) => `${f.rule}: ${f.text} ${f.where}`), [], r.text); });
+
 test('what a form or a script would send away is stopped, and that is not called a mistake', async () => {
   let got = 0; const s = createServer((q, a) => { got++; a.end('ok'); }); await new Promise((ok) => s.listen(0, '127.0.0.1', ok)); const at = `http://127.0.0.1:${s.address().port}/`;
   try { const r = await scan({ 'standalone.html': PAGE(`<section><h1>Write to us</h1><form action="${at}order" method="post"><label>Name <input name="n"></label> <button>Order now</button></form><p><button id="b">Join the list</button></p><p id="o">Not joined</p></section>`, '', `document.getElementById('b').onclick = async () => { document.getElementById('o').textContent = 'One moment'; await fetch('${at}join', { method: 'POST', body: 'x' }); };`) }, ['standalone.html']);
