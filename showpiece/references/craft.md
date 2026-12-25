@@ -33,7 +33,8 @@ only the weights you use and `display=swap`. Every face here exists there:
   very dark version of the main colour, not black. If the first screen is white or grey, the object must be enormous.
 - Text on colour needs 4.5 to 1 (3 to 1 when large). Yellow, orange, pink and light blue take dark ink; only deep
   colours take white.
-- Not used unless the client or the object owns them: royal blue with yellow (this skill's own habit), purple or indigo, cream or beige paper, brown, black with one neon, gradient
+- Not used unless the client or the object owns them: royal blue with yellow (this skill's own habit), purple or indigo, cream, beige, sand, tan or kraft paper and brown (in no section, not even as
+  "the beach" or "the wood": such a thing is photographed, its colour is never a field), black with one neon (but see live.md), gradient
   text, blurred glowing blobs, glass panels.
 
 ## Layout

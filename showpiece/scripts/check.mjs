@@ -68,9 +68,9 @@ const INSIDE = () => {
   };
   const under = (el, x, y) => { // the colour behind a point; null when a picture is behind it
     const stack = document.elementsFromPoint(x, y); let i = stack.indexOf(el); if (i < 0) return undefined;
-    const over = [];
+    const over = [], live = [...document.querySelectorAll('canvas[data-live]')].filter((c) => { const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
     for (; i < stack.length; i++) {
-      const e = stack[i], s = getComputedStyle(e); if (/^(IMG|VIDEO|CANVAS|PICTURE)$/.test(e.tagName)) return null;
+      const e = stack[i], s = getComputedStyle(e); /* Live draws behind its element's content and lets the pointer through, so no list of elements names it */ if (live.some((c) => e.contains(c))) return null; if (/^(IMG|VIDEO|CANVAS|PICTURE)$/.test(e.tagName)) return null;
       const svg = e instanceof SVGElement && e.tagName !== 'svg'; if (svg && (e === el || e.tagName === 'text' || e.tagName === 'tspan')) continue;
       if (!svg && s.backgroundImage !== 'none') return null; const f = svg ? s.fill : s.backgroundColor; if (svg && /url|none/.test(f)) { if (f !== 'none') return null; continue; }
       const c = rgba(f).slice(); if (svg) c[3] *= +s.fillOpacity * +s.opacity; if (c[3] > .02) over.push(c); if (c[3] > .98) break;
@@ -176,6 +176,7 @@ const INSIDE = () => {
       const inkc = h1 && lch(rgba(getComputedStyle(h1).color)); if (inkc && inkc[0] < .36 && inkc[1] > .012 && inkc[2] > 140 && inkc[2] < 215 && paint.some((c) => c[0] > .6 && c[0] < .93 && c[1] > .025 && c[1] < .11 && c[2] > 140 && c[2] < 200)) say('WEAK', 'sage and dark green', 'a sage or teal wall with near-black green lettering is this skill\'s own habit; keep it only if the place really is that colour');
       const warm = (c) => c[0] > .3 && c[0] < .66 && c[1] > .035 && c[2] > 30 && c[2] < 85;
       if (back.some(({ c, v }) => v / total > .15 && c[0] > .9 && c[1] > .007 && c[1] < .06 && c[2] > 55 && c[2] < 115)) say('SLOP', 'cream page', `cream or beige paper${back.some((b) => warm(b.c)) || strong.some(warm) ? ' with brown' : ''} is the stock "crafted" look; use white, a cool grey or a real colour`);
+      const earth = back.find(({ c, v }) => v / total > .06 && c[1] < .1 && c[2] > 40 && c[2] < 96 && (c[0] > .64 && c[0] < .9 ? c[1] > .04 : c[0] >= .27 && c[0] <= .64 ? c[1] > .03 : c[0] < .27 && c[1] > .013)); if (earth) say('SLOP', 'sand or brown', `a whole part of the page is ${earth.c[0] > .64 ? 'sand, tan or kraft' : 'brown'}, the coffee-shop costume; photograph the wood or the beach and give the page a colour that is not it`);
       const boxed = (e) => { const s = getComputedStyle(e), p = getComputedStyle(e.parentElement); return parseFloat(s.borderTopWidth) > 0 || s.boxShadow !== 'none' || (rgba(s.backgroundColor)[3] > .02 && s.backgroundColor !== p.backgroundColor); };
       document.querySelectorAll('main *').forEach((p) => { const k = [...p.children].filter(shown); if (k.length < 3 || k.length > 8) return; const b = k.map((e) => e.getBoundingClientRect()), like = b.filter((x) => Math.abs(x.top - b[0].top) < 3 && Math.abs(x.width - b[0].width) < 4 && x.width > 160).length;
         if (like >= 3 && k.slice(0, 3).every((e) => /^(DIV|LI|ARTICLE|A|SECTION)$/.test(e.tagName) && e.querySelector('h2,h3,h4,strong,b') && e.innerText.length < 260 && ![...e.querySelectorAll('img,svg,canvas,video')].some((v) => v.getBoundingClientRect().height > 110))) say(k.slice(0, 3).every(boxed) ? 'SLOP' : 'WEAK', 'row of equal boxes', `${name(k[0])} starts a row of ${like} matching text blocks; show the thing instead, or give one item the space and make the rest a plain list`); });
@@ -277,7 +278,7 @@ try {
     (await run(`__sp.whole(${phone})`)).forEach((f) => add(...f)); (await run('__sp.names()')).forEach((f) => add(...f));
     if (!phone) {
       for (const [t, v] of await run('__runs()')) add('SLOP', 'counts up', `"${t}" runs up from nothing to ${v} by itself. For a second it says something false, and every generated page does it. Show the true figure; roll it only when the visitor changes it`);
-      const g = await run('__sp.grip()'); if (!g) add('SLOP', 'nothing to use', 'nothing on the page can be dragged, turned or switched; let the visitor work the object (Show.handle)');
+      const g = await run('__sp.grip()'); if (!g) { if (!await run(`!!document.querySelector('canvas[data-live=hand]')`)) add('SLOP', 'nothing to use', 'nothing on the page can be dragged, turned or switched; let the visitor work the object (Show.handle)'); }
       else { if (g.size && Math.max(...g.size) < 72) add('SLOP', 'small control', `${g.name}, the thing people came to work, is only ${g.size.join(' by ')}px; make it 90px or more, with one line of 17px or larger right beside it`);
         await sleep(1300); const again = await run('__sp.grip()'); pics.use.push(await shot(1440, 900, .45)); const to = again.back; await mouse('mousePressed', again.x, again.y, 1);
         if (g.drag) for (let k = 1; k <= 12; k++) { await mouse('mouseMoved', again.x + to * k * 14, again.y - to * (g.up ? k * 10 : 0), 1); await sleep(16); }

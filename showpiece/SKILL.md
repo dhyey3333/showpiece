@@ -2,11 +2,11 @@
 name: showpiece
 description: >-
   Designs websites, shops, dashboards, slide decks (HTML and real PowerPoint) and posters, flyers and social posts (print PDF and PNG) around one real thing from the
-  client's own world, for any subject, from nothing or inside a React or Next.js project. Websites: asks first, professional 2D animation or live 3D? Finds real,
-  free-to-use photographs by itself and brings them to life, or builds the thing in 3D with true physics. Posters: idea first, then it makes or finds the picture. Includes
-  a check in a real browser that names what looks AI-made and shows every screen. Use whenever the user asks for a website, landing page, homepage, portfolio, product or
-  shop page, dashboard, app screen, slides, a pitch deck or .pptx, a poster, flyer, banner, cover, menu or Instagram post, an animated or 3D scene, or asks to redesign,
-  restyle or animate one, or says a design looks generic, boring or AI-generated, even when the request is one short line.
+  client's own world, for any subject, from nothing or inside a React or Next.js project. Websites: asks first, 2D or live 3D? Finds real, free-to-use photographs by itself
+  and brings them to life, builds things in 3D with true physics, or, when asked, makes water, smoke, ink, fire, sand or light that flows, glows and answers the hand.
+  Includes a check in a real browser that names what looks AI-made and shows every screen. Use whenever the user asks for a website, landing page, homepage, portfolio,
+  product or shop page, dashboard, app screen, slides, a pitch deck or .pptx, a poster, flyer, banner, cover, menu or Instagram post, an animated, interactive, glowing,
+  fluid, particle or 3D scene, or asks to redesign, restyle or animate one, or says a design looks generic, boring or AI-generated, even when the request is one short line.
 hooks:
   Stop: # the rescan cannot be forgotten: a finished file nobody has opened sends the work back once (scripts/last.mjs)
     - hooks:
@@ -34,11 +34,13 @@ the packed page. 2: make every finished file again, with the project's own scrip
 - [ ] 0 Ask       professional 2D animation or 3D, whether they have photographs, and what they love or hate (below)
 - [ ] 1 Idea      write the plan (below) before any code. No photographs of theirs? Find real ones first and build the idea on them:
                   node KIT/scripts/photos.mjs "two or three plain words" "another" ...     then look at check/photos.jpg (motion.md, "Photographs")
-- [ ] 2 Read      KIT/references/craft.md, motion.md and examples.md (bad beside good) in full; film.md only when they want film or AI pictures; real.md only when they chose 3D;
+- [ ] 2 Read      KIT/references/craft.md, motion.md and examples.md (bad beside good) in full; film.md only when they want film or AI pictures; real.md only when they chose 3D; live.md only when
+                  they asked for something that flows, glows or lights up where it is touched;
                   framework.md when there is a project already (React, Next.js, Vue, Svelte...), pages.md when the site has several pages: they change steps 3, 4 and 7
-- [ ] 3 Build     cp KIT/assets/{base.css,motion.js,LICENSES.txt} . (film.js for film, real.js for 3D) then index.html, style.css and page.js, each with your file-writing tool
+- [ ] 3 Build     cp KIT/assets/{base.css,motion.js,LICENSES.txt} . (film.js for film, real.js for 3D, live.js for Live) then index.html, style.css and page.js, each with your file-writing tool
                   (one big shell command with all the code gets refused). In 3D the object first, on its own:
-                  node KIT/scripts/check.mjs index.html --object   until it is right from every side
+                  node KIT/scripts/check.mjs index.html --object   until it is right from every side. With Live the effect first:
+                  node KIT/scripts/live.mjs index.html   until check/live.jpg is a picture you would frame
 - [ ] 4 Check     node KIT/scripts/check.mjs index.html
 - [ ] 5 Look      open check/sheet.jpg with your image reader and judge it (step 5 below)
 - [ ] 6 Improve   fix the faults and the weakest screen; check and look again; two rounds at least, four at most.
@@ -61,8 +63,10 @@ One message, three short questions, before the plan and before any code. Use you
    large, how much air, how fast, how few colours. Take that, never its layout, words or pictures. What they can't stand is banned from the whole page, even where this kit suggests it.
 
 - Skip a question they have already answered: "3D", "three.js" or "spin it round" means 3D; "no 3D", "normal" or "just professional" means 2D; photographs in the folder are theirs.
+- **They describe matter that moves**: it glows, flows, burns, drifts, melts, scatters, ripples, "lights up where you touch it", "like that liquid site". That is Live (`live.md`), and it answers question 1. Build
+  exactly what they described, as the first screen. Not described: never add it by yourself.
 - **Never build live 3D (`real.js`) unless they chose it.** Not as a bonus, not for one section.
-- If nobody can answer (an automatic run), use 2D animation and real photographs from `photos.mjs`, and say so in the hand-over.
+- If nobody can answer (an automatic run), use 2D animation and real photographs from `photos.mjs` (and Live where they described it), and say so in the hand-over.
 
 ## 1. The idea
 
@@ -99,6 +103,7 @@ whose *behaviour explains the product*. Examples of the leap, to show the size o
 The best ones **are the product working**, so a visitor understands the offer by playing for five seconds.
 
 **Made as.** Take the first that fits.
+- **Live** (`live.md`), only when they asked for matter that moves and answers: it is the first screen and the thread through the page. What is sold, the rooms, the people, the dishes, is still photographed.
 - **Photographs, moved well** (`motion.md`): the usual answer. Cars, houses, food, clothes, rooms, people, anything sold or visited. One very good large
   photograph carries the first screen, **what moves in life moves in it** (`Show.alive`: fire, water, mist, clouds, leaves, lamps, steam), and a camera travels over it
   (`Show.look`) to the places that prove the point: both, on every front page with photographs. Always `<img>`, never a CSS background. Look at the picture first and build the idea on what is really in it: the rust round this lamp, the steam from this cup.
